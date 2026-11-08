@@ -121,6 +121,9 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## 已知缺口（按优先级）
 
+0. **依赖 Kanesumi 的一处控件修复**：`MetroTextField` 原先只有文字宽度可点，实机上「用户名 / 密码点不进去」。
+  已在 Kanesumi-sec-a `b8e51a5`（`fix(controls): MetroTextField 整块底板可聚焦`）修掉；组合构建取的是本地源码，
+   拉 Kanesumi 时不要回退到该提交之前，否则死区复现。
 1. **上传**：SAF 多选 / 文件夹、multipart 流式、转档排队提示、我的上传的编辑与删除。
 2. **EPUB**：A3 选型前只做外链；选型后阅读器与 Windows 共用同一套前端资产。
 3. **宽屏**：≥ 600dp 的 `MetroSidebar` 与 `ResponsiveContent` 居中限宽。
