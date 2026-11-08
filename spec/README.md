@@ -66,7 +66,7 @@ PezMax-One 的三个端（Windows `windows/`、Linux `linux/`、Android `android
 |---|---|---|
 | Windows | `windows/tests/PezMax.Core.Tests`（net9.0 + xUnit） | M1，与 Core 同步编写 |
 | Linux | `linux/crates/pezmax-core/tests/`（`cargo test`） | Linux M1 |
-| Android | `android/app/src/test`（JUnit） | Android M1 |
+| Android | `android/core/src/test`（JUnit） | Android M1 |
 
 ## 与 Ncrust spec 的关系
 
