@@ -138,4 +138,6 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - 先改 `spec/`，再改实现；夹具红了先看 spec 与上游源码，确认实现错在哪。
 - Kanesumi 铁律：零 M3、直角、无阴影、无边框、`SokuouTweens`；组件优先用 `Metro*`，不自己造轮子。
 - 不写死版本号与后端地址；版本读 `BuildConfig.VERSION_NAME`，地址读 `AppSettings.baseUrl`。
+- **不手写 `Accept-Encoding`**：OkHttp 只有在自己添加该头时才透明解压 gzip；手写会把压缩体交给 JSON
+  解析器，表现为「请求有误」。下载要 `identity` 是例外（避免 Range 偏移错位）。
 - 文档与提交信息用中文；`android/` 的 commit scope 写 `(android)`。

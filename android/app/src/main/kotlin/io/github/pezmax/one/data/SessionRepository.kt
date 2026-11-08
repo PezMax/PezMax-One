@@ -93,21 +93,38 @@ class SessionRepository(
         val result = client.anonymousCall("POST", Endpoints.LOGIN, body)
         if (result is ApiResult.Success) {
             val login = LoginResult.fromJson(result.data)
-                ?: return ApiResult.BusinessError(0, "", false)
+                ?: return ApiResult.BusinessError(0, "登录响应缺少 token", false)
             credentials.save(login.token, 0)
             // 登录成功后立即取 userId：`/datum/desktop/*/{userId}` 与会话用户必须一致。
-            when (val info = client.get(Endpoints.USER_INFO)) {
+            // 这一步失败不能静默——否则界面停在登录页、一个提示都没有。
+            return when (val info = client.get(Endpoints.USER_INFO)) {
                 is ApiResult.Success -> {
                     val session = SessionUser.fromJson(info.data)
                     if (session == null) {
                         clearLocal()
-                        return ApiResult.BusinessError(0, "", false)
+                        ApiResult.BusinessError(0, "登录状态校验失败，请重试", false)
+                    } else {
+                        credentials.save(login.token, session.profile.userId)
+                        bind(session.profile)
+                        result
                     }
-                    credentials.save(login.token, session.profile.userId)
-                    bind(session.profile)
                 }
-                is ApiResult.SessionExpired -> clearLocal()
-                else -> Unit
+                is ApiResult.SessionExpired -> {
+                    clearLocal()
+                    info
+                }
+                is ApiResult.BusinessError -> {
+                    clearLocal()
+                    info
+                }
+                is ApiResult.TransportError -> {
+                    // 网络抖动：token 可能有效，保留凭据，让用户重试即可。
+                    ApiResult.TransportError(info.status, info.message, retryable = true)
+                }
+                is ApiResult.ListSuccess, is ApiResult.State, is ApiResult.Stream -> {
+                    clearLocal()
+                    ApiResult.BusinessError(0, "登录状态校验失败，请重试", false)
+                }
             }
         }
         return result

@@ -137,7 +137,8 @@ class PezMaxClient(
         val builder = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
-            .header("Accept-Encoding", "gzip")
+        // 不要手写 Accept-Encoding：OkHttp 只有在没被手写时才替换成自己的 gzip 并透明解压。
+        // 手写 "gzip" 会让响应保持压缩态，JSON 解析失败后被归为「请求有误」——实机上登录失败就是这个。
         tokenProvider()?.takeIf { it.isNotBlank() }?.let { builder.header("Authorization", "Bearer $it") }
         return builder.method(method, body)
     }

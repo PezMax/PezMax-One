@@ -62,11 +62,41 @@ object ServiceLocator {
                 settings.clearSession()
                 SessionEvents.notifyExpired()
             },
+            http = debugHttp(),
         )
         session = SessionRepository(client, settings, credentials)
         library = LibraryRepository(client, localStore)
         notices = NoticeRepository(client, settings, localStore)
         downloads = DownloadManager(appContext, client, localStore)
         updates = UpdateRepository(client, settings, localStore, BuildConfig.VERSION_NAME)
+    }
+
+    /**
+     * Debug 构建打一行网络摘要（只记 URL 与失败响应的状态 / 前 300 字节），
+     * 实机联调时用 `adb logcat -s PezMaxHTTP` 就能看到到底是 401、400 还是非 JSON。
+     */
+    private fun debugHttp(): okhttp3.OkHttpClient {
+        val base = PezMaxClient.defaultHttp()
+        if (!BuildConfig.DEBUG) return base
+        val logger = okhttp3.Interceptor { chain ->
+            val request = chain.request()
+            val response = try {
+                chain.proceed(request)
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("PezMaxHTTP", "${request.method} ${request.url} -> ${e.message}")
+                throw e
+            }
+            val contentType = response.header("Content-Type").orEmpty()
+            val isJson = contentType.substringBefore(';').trim().startsWith("application/json")
+            if (!response.isSuccessful || !isJson) {
+                val body = response.peekBody(300).string()
+                android.util.Log.w(
+                    "PezMaxHTTP",
+                    "${request.method} ${request.url} -> ${response.code} $contentType enc=${response.header("Content-Encoding")} $body",
+                )
+            }
+            response
+        }
+        return base.newBuilder().addInterceptor(logger).build()
     }
 }

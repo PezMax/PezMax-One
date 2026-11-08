@@ -105,6 +105,16 @@ fun LoginScreen(app: AppViewModel) {
                 )
                 Spacer(Modifier.height(16.dp))
 
+                // 错误放在表单上方：实机上键盘弹起会盖住按钮下方的提示，看起来像「点了没反应」。
+                error?.let {
+                    MetroText(
+                        text = it,
+                        color = LocalMetroColors.current.primary,
+                        style = LocalMetroTypography.current.body,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
+
                 when (mode) {
                     AuthMode.Login -> LoginForm(
                         busy = busy,
@@ -181,14 +191,6 @@ fun LoginScreen(app: AppViewModel) {
                     )
                 }
 
-                error?.let {
-                    Spacer(Modifier.height(12.dp))
-                    MetroText(
-                        text = it,
-                        color = LocalMetroColors.current.primary,
-                        style = LocalMetroTypography.current.body,
-                    )
-                }
                 if (busy) {
                     Spacer(Modifier.height(16.dp))
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MetroProgressIndicator() }
@@ -338,8 +340,12 @@ private fun RegisterForm(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
-    val questions = remember { mutableListOf("母亲的姓名？", "第一所学校？", "最喜欢的城市？") }
-    val answers = remember { mutableListOf("", "", "") }
+    // 必须是 State：mutableListOf 的赋值不会触发重组，输入框会一直显示 placeholder
+    // 而列表里其实已经有值——实机上「注册填不进密保答案」就是这么来的。
+    var questions by remember {
+        mutableStateOf(listOf("母亲的姓名？", "第一所学校？", "最喜欢的城市？"))
+    }
+    var answers by remember { mutableStateOf(List(3) { "" }) }
 
     MetroTextField(username, { username = it }, placeholder = strings.username, singleLine = true, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(8.dp))
@@ -350,7 +356,7 @@ private fun RegisterForm(
     repeat(3) { index ->
         MetroTextField(
             value = questions[index],
-            onValueChange = { questions[index] = it },
+            onValueChange = { value -> questions = questions.toMutableList().also { it[index] = value } },
             placeholder = "${strings.securityQuestion} ${index + 1}",
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -358,7 +364,7 @@ private fun RegisterForm(
         Spacer(Modifier.height(6.dp))
         MetroTextField(
             value = answers[index],
-            onValueChange = { answers[index] = it },
+            onValueChange = { value -> answers = answers.toMutableList().also { it[index] = value } },
             placeholder = "${strings.securityAnswer} ${index + 1}",
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -404,7 +410,7 @@ private fun ResetForm(
     var step by remember { mutableIntStateOf(1) }
     var username by remember { mutableStateOf("") }
     var questions by remember { mutableStateOf<List<String>>(emptyList()) }
-    val answers = remember { mutableListOf("", "", "") }
+    var answers by remember { mutableStateOf(List(3) { "" }) }
     var newPassword by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
 
@@ -443,7 +449,7 @@ private fun ResetForm(
             Spacer(Modifier.height(4.dp))
             MetroTextField(
                 value = answers.getOrElse(index) { "" },
-                onValueChange = { if (index < answers.size) answers[index] = it },
+                onValueChange = { value -> answers = answers.toMutableList().also { it[index] = value } },
                 placeholder = strings.securityAnswer,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
