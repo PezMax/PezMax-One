@@ -133,13 +133,6 @@ fun HomeScreen(app: AppViewModel) {
         }
         item {
             Column(Modifier.padding(16.dp).background(LocalMetroColors.current.surface)) {
-                MetroText(
-                    text = strings.welcomeSub,
-                    color = LocalMetroColors.current.onSurfaceVariant,
-                    style = LocalMetroTypography.current.caption,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                )
-                Spacer(Modifier.height(12.dp))
                 MetroButton(
                     text = strings.browse,
                     onClick = { app.selectTab(1) },
@@ -236,5 +229,6 @@ fun CommunityScreen(app: AppViewModel) {
         }
     }
 }
+
 
 

@@ -76,6 +76,7 @@ fun SettingsScreen(app: AppViewModel) {
     val update by app.update.collectAsState()
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
+    val bottomInset = io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding().calculateBottomPadding()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         MetroAppBar(
@@ -265,7 +266,7 @@ fun SettingsScreen(app: AppViewModel) {
             style = LocalMetroTypography.current.caption,
             modifier = Modifier.padding(16.dp),
         )
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(bottomInset + 32.dp))
     }
 }
 
@@ -358,4 +359,5 @@ private fun installApk(context: android.content.Context, file: File) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(intent)
 }
+
 
