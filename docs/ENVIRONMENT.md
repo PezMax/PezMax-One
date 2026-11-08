@@ -84,9 +84,22 @@ Kanesumi harness 只在 Linux（Wayland）上编译与运行。
 | 需要 | 本机 |
 |---|---|
 | JDK 17（运行 Gradle；字节码目标 Java 11） | ✅ 17.0.12 |
+| JDK 21（Gradle 守护进程，Kanesumi/Ncrust 同款；`~/.gradle/jdks` 已缓存） | ✅ 21.0.7 |
 | Android SDK，platform 36，build-tools 36 | ✅ `D:\Applications\AndroidSDK`（`android/local.properties` 写 `sdk.dir`，该文件不入库） |
 | Gradle | 随 wrapper，与 Ncrust 同版本（9.3.1） |
+| 模拟器 | ✅ AVD `Pixel_10`（API 37，x86_64）；数据目录已挪到 `D:\AndroidAvd`（C: 空间不足，`~/.android/avd/Pixel_10.ini` 的 `path` 指向它） |
 | release 签名 `keystore.properties` | ⏳ 发布前准备，不入库 |
+
+Android 端联调（2026-11-08 实测）：
+
+```powershell
+cd android
+.\gradlew.bat :core:test          # 十份 spec 夹具
+.\gradlew.bat :app:assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+# 模拟器里服务器填 http://10.0.2.2:9033，登录页底部「服务器」可直接改
+```
+
 
 ## 本机跑后端（两条路）
 

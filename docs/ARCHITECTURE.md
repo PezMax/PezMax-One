@@ -38,7 +38,8 @@ PezMax-One/
 │   └── packaging/           # deb / pkg.tar.zst 打包脚本与 desktop 文件
 ├── android/                 # Kotlin + Compose   —— 权威文档 android/AGENTS.md
 │   ├── settings.gradle.kts  # includeBuild("../../Kanesumi-sec-a")
-│   └── app/
+│   ├── core/                # 纯 Kotlin/JVM：契约、业务、状态机；JVM 单测读 ../../spec
+│   └── app/                 # Compose 应用：页面、阅读器、下载 / 上传、平台集成
 ├── spec/                    # 跨端标准答案：契约、夹具、设计 token —— 见 spec/README.md
 ├── assets/                  # 跨端品牌资产（应用图标源文件）
 ├── docs/                    # 跨端文档：本文、RELEASES、PLAN、ENVIRONMENT、现状分析
