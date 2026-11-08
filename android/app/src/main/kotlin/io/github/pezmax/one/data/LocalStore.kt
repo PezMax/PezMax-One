@@ -22,6 +22,8 @@ class LocalStore(private val context: Context) {
     val treeCacheFile: File get() = File(cacheDir(), "tree.json")
     val rankCacheFile: File get() = File(cacheDir(), "rank.json")
 
+    fun noticeCacheFile(channel: String): File = File(cacheDir(), "notice_$channel.json")
+
     fun cacheDir(): File = File(context.cacheDir, "pezmax").apply { mkdirs() }
 
     fun pdfCacheDir(fileId: Long): File = File(cacheDir(), "pdf/$fileId").apply { mkdirs() }
