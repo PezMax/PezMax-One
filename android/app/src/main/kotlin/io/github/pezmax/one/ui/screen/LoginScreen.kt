@@ -536,7 +536,8 @@ private fun CaptchaImage(captcha: CaptchaInfo?, loading: Boolean, error: String?
             bitmap != null -> Image(bitmap = bitmap, contentDescription = strings.captcha, modifier = Modifier.fillMaxSize())
             loading -> MetroProgressIndicator(sizeDp = 16.dp, strokeDp = 2.dp)
             else -> MetroText(
-                text = if (error == null) strings.captchaRefresh else strings.captchaRetry,
+                // 96dp 宽的格子里放不下整句失败原因，失败时只给「重试」，原因留给提交后的提示行。
+                text = if (error == null) strings.captchaRefresh else strings.retry,
                 color = colors.onSurfaceVariant,
                 style = LocalMetroTypography.current.label,
                 maxLines = 2,

@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,7 @@ import io.github.pezmax.one.ui.screen.NoticeListScreen
 import io.github.pezmax.one.ui.screen.ReaderScreen
 import io.github.pezmax.one.ui.screen.SettingsScreen
 import io.github.pezmax.one.ui.screen.UploadsScreen
+import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
 import io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding
@@ -75,9 +77,7 @@ fun PezMaxRoot() {
         val session by app.sessionState.collectAsState()
         when (val state = session) {
             SessionState.LoggedOut -> LoginScreen(app)
-            SessionState.Restoring -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                MetroProgressIndicator()
-            }
+            SessionState.Restoring -> RestoringScreen(app)
             is SessionState.LoggedIn -> Shell(app)
         }
         val popups by app.popupQueue.collectAsState()
@@ -85,6 +85,45 @@ fun PezMaxRoot() {
             NoticeDialog(notice = notice, onDismiss = { app.confirmNotice(notice) })
         }
         ToastHost(app)
+    }
+}
+
+/**
+ * 启动时的会话恢复：有 token 就先拉 getInfo。它同样可能因为网络卡住，
+ * 所以这里不只是一个转圈——等久了给出「直接登录」的逃生口，谁也不会被关在启动页。
+ */
+@Composable
+private fun RestoringScreen(app: AppViewModel) {
+    val strings = LocalStrings.current
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            seconds++
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MetroProgressIndicator()
+        Spacer(Modifier.height(20.dp))
+        MetroText(
+            text = strings.restoring,
+            color = LocalMetroColors.current.onSurfaceVariant,
+            style = LocalMetroTypography.current.body,
+        )
+        if (seconds >= 8) {
+            Spacer(Modifier.height(12.dp))
+            MetroText(
+                text = strings.restoreStuck,
+                color = LocalMetroColors.current.onSurfaceVariant,
+                style = LocalMetroTypography.current.caption,
+            )
+            Spacer(Modifier.height(16.dp))
+            MetroButton(text = strings.skipRestore, onClick = app::skipRestore)
+        }
     }
 }
 

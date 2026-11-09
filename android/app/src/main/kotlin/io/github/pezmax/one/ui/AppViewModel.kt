@@ -230,6 +230,12 @@ class AppViewModel : ViewModel() {
         is ApiResult.Stream -> "stream · ${elapsedMs}ms"
     }
 
+    /** 启动恢复会话卡住时的逃生口：清掉本地凭据，直接回登录页。 */
+    fun skipRestore() {
+        session.localLogout()
+        _stack.value = listOf(Dest.Home)
+    }
+
     fun logout() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { session.logout() }
