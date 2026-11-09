@@ -136,40 +136,98 @@ class AppViewModel : ViewModel() {
 
     // ---------- 会话 ----------
 
-    fun captcha(onLoaded: (io.github.pezmax.one.core.model.CaptchaInfo?) -> Unit) {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { session.captcha() }
-            onLoaded(
-                (result as? ApiResult.Success)?.data?.let(io.github.pezmax.one.core.model.CaptchaInfo::fromJson),
-            )
-        }
+    fun captcha(onDone: (ApiResult) -> Unit) {
+        viewModelScope.launch { onDone(authCall("获取验证码") { session.captcha() }.first) }
     }
 
-    fun login(username: String, password: String, code: String, uuid: String, onDone: (String?) -> Unit) {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { session.login(username, password, code, uuid) }
-            onDone(errorText(result))
-        }
+    fun login(username: String, password: String, code: String, uuid: String, onDone: (AuthReport) -> Unit) {
+        viewModelScope.launch { onDone(attempt("登录") { session.login(username, password, code, uuid) }) }
     }
 
-    fun register(body: JsonObject, onDone: (String?) -> Unit) {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { session.register(body) }
-            onDone(errorText(result))
-        }
+    fun register(body: JsonObject, onDone: (AuthReport) -> Unit) {
+        viewModelScope.launch { onDone(attempt("注册") { session.register(body) }) }
     }
 
     fun securityQuestions(userName: String, uuid: String, code: String, onDone: (ApiResult) -> Unit) {
         viewModelScope.launch {
-            onDone(withContext(Dispatchers.IO) { session.securityQuestions(userName, uuid, code) })
+            onDone(withContext(Dispatchers.IO) { runCatchingAuth { session.securityQuestions(userName, uuid, code) } })
         }
     }
 
-    fun resetPassword(body: JsonObject, onDone: (String?) -> Unit) {
+    fun resetPassword(body: JsonObject, onDone: (AuthReport) -> Unit) {
+        viewModelScope.launch { onDone(attempt("重置密码") { session.resetPassword(body) }) }
+    }
+
+    /**
+     * 登录页的「测试连接」：借一次验证码请求当连通性探针。
+     * 手机连不上服务器时，用户在这里一眼能看到「不可达」，不必先输完账号密码再去猜。
+     */
+    fun probeServer(onDone: (ProbeResult) -> Unit) {
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { session.resetPassword(body) }
-            onDone(errorText(result))
+            val (result, elapsed) = authCall("测试连接") { session.captcha() }
+            val reachable = result is ApiResult.Success
+            onDone(
+                ProbeResult(
+                    reachable = reachable,
+                    text = if (reachable) "可达 · ${elapsed}ms" else "${errorText(result) ?: "不可达"} · ${elapsed}ms",
+                ),
+            )
         }
+    }
+
+    /**
+     * 一次认证请求的收口。异常绝不允许逃出 `viewModelScope`：逃出去就是界面永远转圈，
+     * 而用户什么都看不到（实机上「按了登录一直转」的观感就是这么来的）。
+     */
+    private suspend fun attempt(action: String, call: suspend () -> ApiResult): AuthReport {
+        val started = android.os.SystemClock.elapsedRealtime()
+        return try {
+            val result = withContext(Dispatchers.IO) { call() }
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            AuthReport(errorText(result), detailOf(result, elapsed))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            AuthReport(
+                message = "${action}时发生异常：${t.javaClass.simpleName}",
+                detail = "${t.message.orEmpty()} · ${elapsed}ms",
+            )
+        }
+    }
+
+    private suspend fun authCall(action: String, call: suspend () -> ApiResult): Pair<ApiResult, Long> {
+        val started = android.os.SystemClock.elapsedRealtime()
+        val result = try {
+            withContext(Dispatchers.IO) { call() }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            ApiResult.TransportError(0, "${action}时发生异常：${t.javaClass.simpleName}", true)
+        }
+        return result to (android.os.SystemClock.elapsedRealtime() - started)
+    }
+
+    private suspend fun runCatchingAuth(call: suspend () -> ApiResult): ApiResult =
+        try {
+            call()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            ApiResult.TransportError(0, t.message.orEmpty(), true)
+        }
+
+    /** 给实机排查看的一行线索：状态码 + 耗时。只在 debug 构建显示。 */
+    private fun detailOf(result: ApiResult, elapsedMs: Long): String = when (result) {
+        is ApiResult.Success -> "HTTP 200 · ${elapsedMs}ms"
+        is ApiResult.BusinessError -> "code ${result.code} · ${elapsedMs}ms"
+        is ApiResult.SessionExpired -> "401 · ${elapsedMs}ms"
+        is ApiResult.TransportError ->
+            if (result.status == 0) "${result.message.ifBlank { "网络错误" }} · ${elapsedMs}ms"
+            else "HTTP ${result.status} · ${elapsedMs}ms"
+        is ApiResult.ListSuccess -> "rows ${result.rows.size} · ${elapsedMs}ms"
+        is ApiResult.State -> "state · ${elapsedMs}ms"
+        is ApiResult.Stream -> "stream · ${elapsedMs}ms"
     }
 
     fun logout() {
@@ -254,9 +312,43 @@ class AppViewModel : ViewModel() {
     }
 
     fun errorText(result: ApiResult): String? = when (result) {
-        is ApiResult.BusinessError -> result.message
-        is ApiResult.SessionExpired -> result.message
-        is ApiResult.TransportError -> if (result.status >= 500 || result.status == 0) "服务暂不可用" else "请求有误"
-        else -> null
+        is ApiResult.Success, is ApiResult.ListSuccess, is ApiResult.State, is ApiResult.Stream -> null
+        // 空消息绝不能直接显示：空的错误行等于「点了没反应」。
+        is ApiResult.BusinessError -> result.message.ifBlank { "服务器返回错误（code=${result.code}）" }
+        is ApiResult.SessionExpired -> result.message.ifBlank { "会话已过期，请重新登录" }
+        is ApiResult.TransportError -> when {
+            result.status == 0 -> transportText(result.message)
+            result.status >= 500 -> "服务暂不可用（HTTP ${result.status}）"
+            else -> "请求有误（HTTP ${result.status}）"
+        }
+    }
+
+    /**
+     * 网络层异常原样是英文（`failed to connect to /10.0.0.1 …`），直接摆给用户看既不礼貌
+     * 也没信息量。这里只挑最常见的几种翻成人话，剩下的原样保留，别把线索吃掉。
+     */
+    private fun transportText(raw: String): String {
+        val text = raw.trim()
+        if (text.isEmpty()) return "连不上服务器，请检查网络与服务器地址"
+        val lower = text.lowercase()
+        return when {
+            lower.contains("cleartext") -> "系统禁止明文 HTTP 连接，请换 https:// 地址"
+            lower.contains("unknownhost") || lower.contains("unable to resolve") || lower.contains("nodename") ->
+                "无法解析服务器地址"
+            lower.contains("timeout") || lower.contains("timed out") -> "连接超时，服务器没有响应"
+            lower.contains("failed to connect") || lower.contains("econnrefused") || lower.contains("connection refused") ->
+                "连不上服务器：端口未开放或被拒绝"
+            lower.contains("ssl") || lower.contains("certificate") -> "TLS 握手失败"
+            else -> "连不上服务器：$text"
+        }
     }
 }
+
+/**
+ * 一次认证尝试的结论。`message` 非空即失败，直接显示给用户；
+ * `detail` 是给实机排查的原始线索（状态码 / 耗时 / 异常类名），只在 debug 构建展示。
+ */
+data class AuthReport(val message: String?, val detail: String? = null)
+
+/** 「测试连接」的结果。 */
+data class ProbeResult(val reachable: Boolean, val text: String)

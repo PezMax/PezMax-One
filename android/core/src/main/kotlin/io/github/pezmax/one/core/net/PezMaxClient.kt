@@ -33,13 +33,29 @@ class PezMaxClient(
     companion object {
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
+        /**
+         * 接口调用的时限：整体 [CALL_TIMEOUT] 秒必须结束。
+         *
+         * 只有 connect / read 时限是不够的——代理挂住连接、服务端只回半截响应时，
+         * 界面上的「正在登录」可以一直转下去。整体时限保证任何一次接口调用都会
+         * 在有限时间内变成失败，用户至少能看到原因。
+         */
+        const val CALL_TIMEOUT_SECONDS = 45L
+
         fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .followRedirects(true)
             .build()
     }
+
+    /**
+     * 文件流与上传不设整体时限：一次下载可能几十分钟，[CALL_TIMEOUT_SECONDS] 会把
+     * 大文件掐断。流式传输靠 read / write 时限与用户取消来收口。
+     */
+    private val streamHttp: OkHttpClient = http.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).build()
 
     val raw: OkHttpClient get() = http
 
@@ -68,7 +84,7 @@ class PezMaxClient(
         query: Map<String, String?> = emptyMap(),
         jsonBody: JsonObject? = null,
     ): ApiResult = withContext(Dispatchers.IO) {
-        val url = url(path, query) ?: return@withContext ApiResult.TransportError(0, "", true)
+        val url = url(path, query) ?: return@withContext ApiResult.TransportError(0, INVALID_BASE_URL, true)
         val body: RequestBody? = jsonBody?.toString()?.toRequestBody(JSON_MEDIA)
         val request = requestBuilder(method, url, body).build()
         try {
@@ -100,7 +116,7 @@ class PezMaxClient(
         val builder = requestBuilder("GET", url, null)
         headers.forEach { (key, value) -> builder.header(key, value) }
         val response = try {
-            http.newCall(builder.build()).execute()
+            streamHttp.newCall(builder.build()).execute()
         } catch (_: IOException) {
             return@withContext null
         }
@@ -116,14 +132,14 @@ class PezMaxClient(
         contentType: String,
         source: () -> okhttp3.RequestBody,
     ): ApiResult = withContext(Dispatchers.IO) {
-        val url = url(path) ?: return@withContext ApiResult.TransportError(0, "", true)
+        val url = url(path) ?: return@withContext ApiResult.TransportError(0, INVALID_BASE_URL, true)
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             fields.forEach { (key, value) -> addFormDataPart(key, value) }
             addFormDataPart("file", fileName, source())
         }.build()
         val request = requestBuilder("POST", url, multipart).build()
         try {
-            http.newCall(request).execute().use { response ->
+            streamHttp.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (response.code == 401) onSessionExpired()
                 Envelope.parse(response.code, response.header("Content-Type").orEmpty(), text)
@@ -146,7 +162,7 @@ class PezMaxClient(
     /** 登录 / 注册 / 找回密码的 401 不是「会话失效」：这些请求不带 token，也不该弹回登录层。 */
     suspend fun anonymousCall(method: String, path: String, jsonBody: JsonObject? = null, query: Map<String, String?> = emptyMap()): ApiResult =
         withContext(Dispatchers.IO) {
-            val url = url(path, query) ?: return@withContext ApiResult.TransportError(0, "", true)
+            val url = url(path, query) ?: return@withContext ApiResult.TransportError(0, INVALID_BASE_URL, true)
             val body = jsonBody?.toString()?.toRequestBody(JSON_MEDIA)
             val request = Request.Builder()
                 .url(url)
@@ -177,6 +193,12 @@ class PezMaxClient(
 
 /** BaseUrl 去掉末尾斜杠；空串表示还没配置，调用方出「请先设置服务器」。 */
 fun normalizeBaseUrl(raw: String): String = raw.trim().trimEnd('/')
+
+/** `url()` 拼不出来时的传输错误消息：地址为空或不是合法 URL。 */
+const val INVALID_BASE_URL = "服务器地址无效"
+
+/** 超时（call / read / connect）统一成一句人话，界面直接显示给用户。 */
+fun timeoutMessage(seconds: Long): String = "服务器在 ${seconds} 秒内没有响应"
 
 /** 把任意 JSON 文本转成对象；构造请求体时用，失败时给一个空对象（服务端会回 400）。 */
 fun jsonObject(text: String): JsonObject =
