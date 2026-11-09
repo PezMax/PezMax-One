@@ -95,7 +95,6 @@ data class Strings(
     val slowHint: String = "服务器一直没有响应。请确认底部服务器地址，并点「测试连接」。",
     val connectTest: String = "测试连接",
     val checking: String = "正在测试…",
-    val captchaRetry: String = "验证码加载失败，点此重试",
     val diagnostic: String = "诊断",
     val notification: String = "通知",
     val markAllRead: String = "全部已读",
