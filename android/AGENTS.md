@@ -89,9 +89,11 @@ android/
 |---|---|
 | 凭据 | Android Keystore 生成的 AES-GCM 密钥加密后写 `files/credentials.bin`；`androidx.security:security-crypto` 已弃用，不引入 |
 | 设置 | `SharedPreferences("pezmax.settings")`；服务器地址、强调色、主题、镜像、更新节流 |
+| 网络时限 | 接口调用走 `http`（connect 15s / read 30s / **call 45s**）：整体时限是「界面不能无限转圈」的底线；下载与上传走 `streamHttp`（`callTimeout = 0`），否则大文件会被 45 秒掐断 |
+| 系统栏 | `MainActivity` 里 `isAppearanceLightStatusBars = !darkTheme`：深浅由设置决定，不是系统主题，只靠 `enableEdgeToEdge()` 的 auto 会在深色界面留一排看不见的黑图标 |
 | 下载 | 自管 OkHttp 流式 + `.part` + `.part.json`（只存 ETag）+ `Range` / `If-Range`；串行队列；401 保留半成品并通知会话失效 |
 | 上传 | **未接**（core 的校验与 M2 页面待做） |
-| 通知 | 服务端弹窗 / 滚动通知在应用内展示；本地已读 / 已弹过写 `files/notice_reads.json` |
+| 通知 | 服务端弹窗 / 滚动通知在应用内展示；本地已读 / 已弹过写 `files/notice_reads.json`。测试服 `/system/notification/user/*` 回的是 SPA 的 HTML，现网路由确认前铃铛是空的 |
 | 更新 | 照搬 `docs/RELEASES.md`：GitHub Releases API → `UpdateChecker` → 下载 APK → `FileProvider` 安装；24 小时节流 |
 | 外链 | 书签用 `Intent.ACTION_VIEW`；未接 Custom Tabs |
 
@@ -129,7 +131,8 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 3. **宽屏**：≥ 600dp 的 `MetroSidebar` 与 `ResponsiveContent` 居中限宽。
 4. **下载体验**：前台服务 / 通知栏进度、SAF 或 MediaStore 落盘、服务端记录合并的 ebook 分支。
 5. **通知**：铃铛未读只在应用内；`POST_NOTIFICATIONS` 运行时请求未做（当前不用系统通知）。
-6. **观感**：详情页封面位是占位块；首页卡片与空态还可以再收；列表图标统一为 outline 族。
+6. **观感**：登录 / 首页 / 设置已按 2026-11-09 的构图收过一轮；详情页封面位仍是占位块，
+   资料库树行与各页空态还可以再收，图标族尚未统一。
 7. **测试**：`app/` 只有 JVM 单测位（`core`），没有 instrumentation；界面回归靠手工。
 
 ## 本端纪律
@@ -140,4 +143,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - 不写死版本号与后端地址；版本读 `BuildConfig.VERSION_NAME`，地址读 `AppSettings.baseUrl`。
 - **不手写 `Accept-Encoding`**：OkHttp 只有在自己添加该头时才透明解压 gzip；手写会把压缩体交给 JSON
   解析器，表现为「请求有误」。下载要 `identity` 是例外（避免 Range 偏移错位）。
+- **认证类提交必须有终局**：`AppViewModel.attempt()` 统一接异常，`errorText()` 给空消息兜底，
+  登录页常驻「已等待 N 秒」并在 20 秒后给出检查提示，debug 构建多一行「诊断：code / 耗时」。
+  任何一条路径都不许把用户留在转圈里——实机上「按了登录一直转、什么都不说」比报错更难查。
+- 登录页构图：3dp 强调色条 → 字标（`pageHeading` + 大字距英文）→ 三个内容色块 → 页签 → 表单 →
+  底部服务器区。键盘弹起时收起字标 / 内容块与服务器区，保证「登录」按钮始终在可视区。
+- 设置页构图：分组标题（`label` + 字距）→ 一块连着的 `surface` 行，行间 1dp 分隔线，动作贴右；
+  不在左侧堆大小不一的按钮。
 - 文档与提交信息用中文；`android/` 的 commit scope 写 `(android)`。
