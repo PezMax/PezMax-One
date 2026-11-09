@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -30,9 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import io.github.pezmax.one.ServiceLocator
 import io.github.pezmax.one.core.update.UpdateInfo
@@ -60,6 +61,9 @@ import java.io.File
 /**
  * 设置：服务器地址（改后清会话，D13）、强调色（D11 五色）、深浅色、更新镜像（D12）、
  * 缓存、关于与更新检查。所有值都是唯一来源：版本读 BuildConfig，不写死常量。
+ *
+ * 构图按「分组标题 + 一块连着的设置行」排：行与行之间只隔 1dp 分隔线，动作贴右，
+ * 不在页面左侧堆一串大小不一的按钮——那是之前最不像 Metro 的地方。
  */
 @Composable
 fun SettingsScreen(app: AppViewModel) {
@@ -76,7 +80,7 @@ fun SettingsScreen(app: AppViewModel) {
     val update by app.update.collectAsState()
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
-    val bottomInset = io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding().calculateBottomPadding()
+    val bottomInset = bottomOverlayPadding().calculateBottomPadding()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         MetroAppBar(
@@ -88,185 +92,294 @@ fun SettingsScreen(app: AppViewModel) {
             },
         )
 
-        SettingLabel(strings.server)
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        SectionHeader(strings.server)
+        SettingGroup {
             MetroTextField(
                 value = server,
                 onValueChange = { server = it },
                 placeholder = strings.serverHint,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
             )
-            Spacer(Modifier.height(8.dp))
-            MetroButton(
-                text = strings.confirm,
-                onClick = {
-                    val trimmed = server.trim().trimEnd('/')
-                    if (trimmed.isNotBlank() && trimmed != settings.baseUrl) {
-                        settings.baseUrl = trimmed
-                        app.changeServer(trimmed)
-                    } else {
-                        app.toast(strings.serverChanged)
-                    }
-                },
-            )
-        }
-
-        SettingLabel(strings.appearance)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ThemeChoice(strings.themeDark, themeMode == "dark") {
-                settings.themeMode = "dark"
-                AppearanceState.themeMode.value = "dark"
-            }
-            ThemeChoice(strings.themeLight, themeMode == "light") {
-                settings.themeMode = "light"
-                AppearanceState.themeMode.value = "light"
-            }
-            ThemeChoice(strings.themeSystem, themeMode == "system") {
-                settings.themeMode = "system"
-                AppearanceState.themeMode.value = "system"
+            GroupDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                MetroButton(
+                    text = strings.confirm,
+                    onClick = {
+                        val trimmed = server.trim().trimEnd('/')
+                        if (trimmed.isNotBlank() && trimmed != settings.baseUrl) {
+                            settings.baseUrl = trimmed
+                            app.changeServer(trimmed)
+                        } else {
+                            app.toast(strings.serverChanged)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 13.dp),
+                    textStyle = LocalMetroTypography.current.titleMedium,
+                )
             }
         }
 
-        SettingLabel(strings.accent)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AccentPresets.forEach { (id, _) ->
-                val selected = accent == id
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .background(accentColor(id))
-                        .clickable {
-                            settings.accent = id
-                            AppearanceState.accent.value = id
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (selected) {
-                        MetroText("✓", color = LocalMetroColors.current.onPrimary, style = LocalMetroTypography.current.body)
-                    }
+        SectionHeader(strings.appearance)
+        SettingGroup {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                MetroText(
+                    text = strings.theme,
+                    color = LocalMetroColors.current.onSurface,
+                    style = LocalMetroTypography.current.body,
+                    modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                )
+                ThemeSegments(
+                    options = listOf(
+                        "dark" to strings.themeDark,
+                        "light" to strings.themeLight,
+                        "system" to strings.themeSystem,
+                    ),
+                    selected = themeMode,
+                    onSelect = {
+                        settings.themeMode = it
+                        AppearanceState.themeMode.value = it
+                    },
+                )
+            }
+            GroupDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                MetroText(
+                    text = strings.accent,
+                    color = LocalMetroColors.current.onSurface,
+                    style = LocalMetroTypography.current.body,
+                    modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                )
+                AccentSwatches(accent) {
+                    settings.accent = it
+                    AppearanceState.accent.value = it
                 }
             }
         }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            AccentPresets.forEach { (id, _) ->
-                if (id == accent) {
+
+        SectionHeader(strings.updateSection)
+        SettingGroup {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     MetroText(
-                        text = accentLabel(id),
+                        text = strings.mirror,
+                        color = LocalMetroColors.current.onSurface,
+                        style = LocalMetroTypography.current.body,
+                    )
+                    MetroText(
+                        text = strings.mirrorHint,
                         color = LocalMetroColors.current.onSurfaceVariant,
                         style = LocalMetroTypography.current.caption,
+                    )
+                }
+                MetroSwitch(
+                    checked = mirrorEnabled,
+                    onCheckedChange = {
+                        mirrorEnabled = it
+                        settings.mirrorEnabled = it
+                    },
+                )
+            }
+            if (mirrorEnabled) {
+                GroupDivider()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    MetroTextField(
+                        value = mirrorBase,
+                        onValueChange = { mirrorBase = it },
+                        placeholder = strings.mirrorHint,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    MetroButton(
+                        text = strings.confirm,
+                        onClick = {
+                            settings.mirrorBase = mirrorBase.trim()
+                            app.toast(strings.copied)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 13.dp),
+                        textStyle = LocalMetroTypography.current.titleMedium,
                     )
                 }
             }
         }
 
-        SettingLabel(strings.mirror)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            MetroText(
-                text = strings.mirrorHint,
-                color = LocalMetroColors.current.onSurfaceVariant,
-                style = LocalMetroTypography.current.caption,
-                modifier = Modifier.weight(1f),
-            )
-            MetroSwitch(
-                checked = mirrorEnabled,
-                onCheckedChange = {
-                    mirrorEnabled = it
-                    settings.mirrorEnabled = it
-                },
-            )
-        }
-        if (mirrorEnabled) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                MetroTextField(
-                    value = mirrorBase,
-                    onValueChange = { mirrorBase = it },
-                    placeholder = strings.mirrorHint,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+        SectionHeader(strings.storage)
+        SettingGroup {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                MetroText(
+                    text = "${strings.cacheSize} ${formatBytes(cacheSize)}",
+                    color = LocalMetroColors.current.onSurface,
+                    style = LocalMetroTypography.current.body,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(6.dp))
-                MetroButton(text = strings.confirm, onClick = {
-                    settings.mirrorBase = mirrorBase.trim()
-                    app.toast(strings.copied)
-                })
+                MetroButton(
+                    text = strings.clearCache,
+                    onClick = {
+                        ServiceLocator.localStore.clearCache()
+                        cacheSize = ServiceLocator.localStore.cacheSizeBytes()
+                        app.toast(strings.cacheCleared)
+                    },
+                    containerColor = LocalMetroColors.current.surfaceVariant,
+                    contentColor = LocalMetroColors.current.onSurface,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    textStyle = LocalMetroTypography.current.body,
+                )
             }
         }
 
-        SettingLabel(strings.clearCache)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            MetroText(
-                text = "${strings.cacheSize} ${formatBytes(cacheSize)}",
-                color = LocalMetroColors.current.onSurfaceVariant,
-                style = LocalMetroTypography.current.caption,
-                modifier = Modifier.weight(1f),
-            )
-            MetroButton(
-                text = strings.clearCache,
-                onClick = {
-                    ServiceLocator.localStore.clearCache()
-                    cacheSize = ServiceLocator.localStore.cacheSizeBytes()
-                    app.toast(strings.cacheCleared)
-                },
-            )
+        SectionHeader(strings.about)
+        SettingGroup {
+            SettingRow(strings.version, app.versionName)
+            GroupDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                MetroButton(
+                    text = if (checking) strings.loading else strings.checkUpdate,
+                    onClick = {
+                        checking = true
+                        app.checkUpdate(force = true) { info ->
+                            checking = false
+                            if (info == null) app.toast(strings.upToDate)
+                        }
+                    },
+                    enabled = !checking,
+                    containerColor = LocalMetroColors.current.surfaceVariant,
+                    contentColor = LocalMetroColors.current.onSurface,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    textStyle = LocalMetroTypography.current.body,
+                )
+                Spacer(Modifier.width(12.dp))
+                update?.let { info ->
+                    MetroText(
+                        text = strings.updateAvailable.format(info.version.normalized),
+                        color = LocalMetroColors.current.primary,
+                        style = LocalMetroTypography.current.caption,
+                    )
+                }
+            }
+            update?.let { info ->
+                GroupDivider()
+                UpdateActions(
+                    info = info,
+                    downloading = downloading,
+                    onDownload = {
+                        downloading = true
+                        scope.launch {
+                            val url = info.assets["apk"]
+                            if (url == null) {
+                                downloading = false
+                                app.toast(strings.requestFailed)
+                            } else {
+                                val file = withContext(Dispatchers.IO) {
+                                    ServiceLocator.updates.downloadApk(url) { _, _ -> }
+                                }
+                                downloading = false
+                                if (file != null) installApk(context, file) else app.toast(strings.failed)
+                            }
+                        }
+                    },
+                    onLater = { app.skipUpdate() },
+                )
+            }
         }
 
-        SettingLabel(strings.about)
-        SettingRow(strings.version, app.versionName)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MetroButton(
-                text = if (checking) strings.loading else strings.checkUpdate,
-                onClick = {
-                    checking = true
-                    app.checkUpdate(force = true) { info ->
-                        checking = false
-                        if (info == null) app.toast(strings.upToDate)
-                    }
-                },
-                enabled = !checking,
-            )
-            Spacer(Modifier.size(12.dp))
-            update?.let { info ->
+        MetroText(
+            text = strings.aboutText,
+            color = LocalMetroColors.current.onSurfaceVariant,
+            style = LocalMetroTypography.current.label,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
+        )
+        Spacer(Modifier.height(bottomInset + 32.dp))
+    }
+}
+
+/** 分组标题：小字、放大字距，靠留白分组，不靠卡片和阴影。 */
+@Composable
+private fun SectionHeader(text: String) {
+    MetroText(
+        text = text,
+        color = LocalMetroColors.current.onSurfaceVariant,
+        style = LocalMetroTypography.current.label.copy(letterSpacing = 1.sp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+/** 一组设置行：共用一块 surface 底，行间只走 1dp 分隔线。 */
+@Composable
+private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.surface), content = content)
+}
+
+@Composable
+private fun GroupDivider() {
+    MetroDivider(Modifier.padding(start = 16.dp, end = 16.dp))
+}
+
+@Composable
+private fun SettingRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        MetroText(
+            text = label,
+            color = LocalMetroColors.current.onSurface,
+            style = LocalMetroTypography.current.body,
+            modifier = Modifier.weight(1f),
+        )
+        MetroText(
+            text = value,
+            color = LocalMetroColors.current.onSurfaceVariant,
+            style = LocalMetroTypography.current.body,
+        )
+    }
+}
+
+/** 主题选择：三段连体方块，选中段走强调色底 —— UWP 的选择器就是这种「色块 + 文字」。 */
+@Composable
+private fun ThemeSegments(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    val colors = LocalMetroColors.current
+    Row(Modifier.background(colors.surfaceVariant)) {
+        options.forEach { (id, label) ->
+            val active = id == selected
+            Box(
+                Modifier
+                    .clickable { onSelect(id) }
+                    .background(if (active) colors.primary else colors.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
                 MetroText(
-                    text = strings.updateAvailable.format(info.version.normalized),
-                    color = LocalMetroColors.current.primary,
+                    text = label,
+                    color = if (active) colors.onPrimary else colors.onSurfaceVariant,
                     style = LocalMetroTypography.current.caption,
                 )
             }
         }
-        update?.let { info ->
-            UpdateActions(
-                info = info,
-                downloading = downloading,
-                onDownload = {
-                    downloading = true
-                    scope.launch {
-                        val url = info.assets["apk"]
-                        if (url == null) {
-                            downloading = false
-                            app.toast(strings.requestFailed)
-                        } else {
-                            val file = withContext(Dispatchers.IO) {
-                                ServiceLocator.updates.downloadApk(url) { _, _ -> }
-                            }
-                            downloading = false
-                            if (file != null) installApk(context, file) else app.toast(strings.failed)
-                        }
-                    }
-                },
-                onLater = { app.skipUpdate() },
-            )
+    }
+}
+
+/** 强调色：选中项下方一条 2dp 底线，而不是把对勾压在色块上。 */
+@Composable
+private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        AccentPresets.forEach { (id, _) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .background(accentColor(id))
+                        .clickable { onSelect(id) },
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier
+                        .width(28.dp)
+                        .height(2.dp)
+                        .background(if (id == selected) LocalMetroColors.current.primary else LocalMetroColors.current.surfaceVariant),
+                )
+            }
         }
-        MetroText(
-            text = strings.aboutText,
-            color = LocalMetroColors.current.onSurfaceVariant,
-            style = LocalMetroTypography.current.caption,
-            modifier = Modifier.padding(16.dp),
-        )
-        Spacer(Modifier.height(bottomInset + 32.dp))
     }
 }
 
@@ -278,62 +391,33 @@ private fun UpdateActions(
     onLater: () -> Unit,
 ) {
     val strings = LocalStrings.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         MetroButton(
             text = if (downloading) strings.downloading else strings.download,
             onClick = onDownload,
             enabled = !downloading,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            textStyle = LocalMetroTypography.current.body,
         )
         MetroButton(
             text = strings.later,
             onClick = onLater,
             containerColor = LocalMetroColors.current.surfaceVariant,
             contentColor = LocalMetroColors.current.onSurface,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            textStyle = LocalMetroTypography.current.body,
         )
         MetroText(
             text = info.releaseTag,
             color = LocalMetroColors.current.onSurfaceVariant,
             style = LocalMetroTypography.current.label,
-            modifier = Modifier.align(Alignment.CenterVertically),
+            modifier = Modifier.weight(1f),
         )
     }
-}
-
-@Composable
-private fun SettingLabel(text: String) {
-    Spacer(Modifier.height(16.dp))
-    MetroText(
-        text = text,
-        color = LocalMetroColors.current.onSurfaceVariant,
-        style = LocalMetroTypography.current.caption,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
-}
-
-@Composable
-private fun SettingRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        MetroText(label, color = LocalMetroColors.current.onSurfaceVariant, style = LocalMetroTypography.current.body, modifier = Modifier.weight(1f))
-        MetroText(value, color = LocalMetroColors.current.onSurface, style = LocalMetroTypography.current.body)
-    }
-}
-
-@Composable
-private fun ThemeChoice(label: String, selected: Boolean, onClick: () -> Unit) {
-    MetroText(
-        text = label,
-        color = if (selected) LocalMetroColors.current.primary else LocalMetroColors.current.onSurfaceVariant,
-        style = LocalMetroTypography.current.body,
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
-    )
-}
-
-private fun accentLabel(id: String): String = when (id) {
-    "spruce" -> "云杉"
-    "crimson" -> "绯红"
-    "amber" -> "琥珀"
-    "violet" -> "堇紫"
-    else -> "钴蓝"
 }
 
 private fun formatBytes(bytes: Long): String = when {
@@ -359,5 +443,3 @@ private fun installApk(context: android.content.Context, file: File) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(intent)
 }
-
-

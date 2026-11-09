@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,11 +32,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.pezmax.one.ServiceLocator
+import io.github.pezmax.one.core.model.RankEntry
 import io.github.pezmax.one.ui.AppViewModel
 import io.github.pezmax.one.ui.Dest
 import io.github.pezmax.one.ui.component.EmptyState
 import io.github.pezmax.one.ui.component.SectionLabel
 import io.github.pezmax.one.ui.i18n.LocalStrings
+import io.github.pezmax.one.ui.i18n.Strings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroListRow
@@ -132,14 +135,13 @@ fun HomeScreen(app: AppViewModel) {
             }
         }
         item {
-            Column(Modifier.padding(16.dp).background(LocalMetroColors.current.surface)) {
-                MetroButton(
-                    text = strings.browse,
-                    onClick = { app.selectTab(1) },
-                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                )
-                Spacer(Modifier.height(16.dp))
-            }
+            MetroButton(
+                text = strings.browse,
+                onClick = { app.selectTab(1) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                textStyle = LocalMetroTypography.current.titleMedium,
+            )
         }
         item {
             Row(
@@ -159,19 +161,29 @@ fun HomeScreen(app: AppViewModel) {
         } else {
             itemsIndexed(rank.take(50), key = { _, entry -> entry.userId }) { index, entry ->
                 MetroListRow(
-                    title = "${index + 1}. ${entry.userName}",
-                    subtitle = "${strings.uploads} ${entry.uploads} · ${entry.count}",
+                    title = entry.userName,
+                    subtitle = rankSubtitle(entry, strings),
+                    leading = {
+                        // 名次用大号字排在行首，前三名走强调色——排行榜的层次靠字，不靠卡片。
+                        MetroText(
+                            text = "${index + 1}",
+                            color = if (index < 3) LocalMetroColors.current.primary else LocalMetroColors.current.onSurfaceVariant,
+                            style = LocalMetroTypography.current.title,
+                            modifier = Modifier.width(36.dp).padding(start = 16.dp),
+                        )
+                    },
                     onClick = null,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 10.dp,
-                        bottom = 10.dp,
-                    ),
+                    contentPadding = PaddingValues(start = 0.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
                 )
             }
         }
     }
+}
+
+/** 排行副标题：上传量为主；两个数字一致时不把同一个数写两遍。 */
+private fun rankSubtitle(entry: RankEntry, strings: Strings): String {
+    val base = "${strings.uploads} ${entry.uploads}"
+    return if (entry.count == entry.uploads) base else "$base · ${strings.files} ${entry.count}"
 }
 
 @Composable
@@ -215,15 +227,18 @@ fun CommunityScreen(app: AppViewModel) {
         } else {
             itemsIndexed(rank, key = { _, entry -> entry.userId }) { index, entry ->
                 MetroListRow(
-                    title = "${index + 1}. ${entry.userName}",
-                    subtitle = "${strings.uploads} ${entry.uploads}",
+                    title = entry.userName,
+                    subtitle = rankSubtitle(entry, strings),
+                    leading = {
+                        MetroText(
+                            text = "${index + 1}",
+                            color = if (index < 3) LocalMetroColors.current.primary else LocalMetroColors.current.onSurfaceVariant,
+                            style = LocalMetroTypography.current.title,
+                            modifier = Modifier.width(36.dp).padding(start = 16.dp),
+                        )
+                    },
                     onClick = null,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 10.dp,
-                        bottom = 10.dp,
-                    ),
+                    contentPadding = PaddingValues(start = 0.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
                 )
             }
         }
