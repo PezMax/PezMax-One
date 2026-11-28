@@ -1,0 +1,55 @@
+# Android 端门禁：spec 夹具测试 + debug / release 构建。
+# Kanesumi-sec-a 按 android/gradle.properties 的 kanesumi.commit 取出，放在 PezMax-One 的同级目录，
+# 与本机组合构建的相对路径一致（android/settings.gradle.kts 的 ../../Kanesumi-sec-a）。
+name: android
+
+on:
+  push:
+    paths: ["android/**", "spec/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", "spec/**", ".github/workflows/android.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: PezMax-One
+
+      - name: 读 Kanesumi 锁定提交
+        id: pin
+        run: echo "commit=$(sed -n 's/^kanesumi.commit=//p' PezMax-One/android/gradle.properties)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GuitaristRin/Kanesumi-sec-a
+          ref: ${{ steps.pin.outputs.commit }}
+          path: Kanesumi-sec-a
+
+      # core 用 jvmToolchain(17)；Kanesumi 的 Gradle 守护进程要 21。最后一个是默认 JAVA_HOME。
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: core 测试与构建
+        working-directory: PezMax-One/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :core:test :app:assembleDebug :app:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-build
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            PezMax-One/android/app/build/outputs/apk/debug/app-debug.apk
+            PezMax-One/android/core/build/reports/tests/
