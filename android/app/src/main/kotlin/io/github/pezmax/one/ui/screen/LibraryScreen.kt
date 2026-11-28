@@ -55,6 +55,7 @@ import io.github.takahashirinta.kanesumi.core.theme.LocalMetroTypography
 import io.github.takahashirinta.kanesumi.core.theme.MetroIcon
 import io.github.takahashirinta.kanesumi.core.theme.MetroText
 import io.github.takahashirinta.kanesumi.structure.MetroAppBar
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 
 /**
  * 资料库：文件树（科目 → 学校 → 类型 → 年份 → remark 目录）+ 全库搜索 + 电子书 / 书签。
@@ -123,6 +124,7 @@ private fun FileTab(
                 if (searchResults.isEmpty()) {
                     EmptyState(strings.noResults) {
                         io.github.takahashirinta.kanesumi.controls.MetroButton(
+                            kind = MetroButtonKind.Accent,
                             text = strings.back,
                             onClick = vm::clearSearch,
                         )

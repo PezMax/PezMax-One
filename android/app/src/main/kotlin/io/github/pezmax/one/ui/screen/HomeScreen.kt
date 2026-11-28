@@ -40,6 +40,7 @@ import io.github.pezmax.one.ui.component.SectionLabel
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.pezmax.one.ui.i18n.Strings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroListRow
 import io.github.takahashirinta.kanesumi.controls.MetroSurface
@@ -136,6 +137,7 @@ fun HomeScreen(app: AppViewModel) {
         }
         item {
             MetroButton(
+                kind = MetroButtonKind.Accent,
                 text = strings.browse,
                 onClick = { app.selectTab(1) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -161,6 +163,8 @@ fun HomeScreen(app: AppViewModel) {
         } else {
             itemsIndexed(rank.take(50), key = { _, entry -> entry.userId }) { index, entry ->
                 MetroListRow(
+                    titleMaxLines = Int.MAX_VALUE,
+                    subtitleMaxLines = Int.MAX_VALUE,
                     title = entry.userName,
                     subtitle = rankSubtitle(entry, strings),
                     leading = {
@@ -227,6 +231,8 @@ fun CommunityScreen(app: AppViewModel) {
         } else {
             itemsIndexed(rank, key = { _, entry -> entry.userId }) { index, entry ->
                 MetroListRow(
+                    titleMaxLines = Int.MAX_VALUE,
+                    subtitleMaxLines = Int.MAX_VALUE,
                     title = entry.userName,
                     subtitle = rankSubtitle(entry, strings),
                     leading = {

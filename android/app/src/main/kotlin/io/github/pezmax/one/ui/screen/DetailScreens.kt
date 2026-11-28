@@ -51,6 +51,7 @@ import io.github.pezmax.one.ui.component.openUrl
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.pezmax.one.ui.i18n.fileTypeName
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDivider
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding
@@ -110,6 +111,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MetroButton(
+                    kind = MetroButtonKind.Accent,
                     text = strings.read,
                     onClick = {
                         if (canPreview) {
@@ -230,6 +232,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     MetroButton(
+                        kind = MetroButtonKind.Accent,
                         text = strings.read,
                         onClick = {
                             ServiceLocator.downloads.enqueue("ebook", ebook.key, ebook.ebookName, ebook.ebookFormat)
@@ -281,6 +284,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
             item {
                 if (item?.localPath != null) {
                     MetroButton(
+                        kind = MetroButtonKind.Accent,
                         text = "${strings.open} · ${item.localPath}",
                         onClick = {
                             val file = java.io.File(item.localPath)
@@ -301,6 +305,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
                     )
                 } else {
                     MetroButton(
+                        kind = MetroButtonKind.Accent,
                         text = strings.download,
                         onClick = {
                             ServiceLocator.downloads.enqueue("ebook", ebook.key, ebook.ebookName, ebook.ebookFormat)
@@ -342,6 +347,7 @@ fun BookmarkDetailScreen(app: AppViewModel, bookmark: BookmarkPayload) {
             item { KeyValueRow("地址", bookmark.url) }
             item {
                 MetroButton(
+                    kind = MetroButtonKind.Accent,
                     text = "在浏览器打开",
                     onClick = {
                         openUrl(context, UrlNormalizer.normalize(bookmark.url, ServiceLocator.settings.baseUrl))

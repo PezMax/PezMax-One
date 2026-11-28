@@ -45,6 +45,7 @@ import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.pezmax.one.ui.i18n.Strings
 import io.github.pezmax.one.ui.i18n.fileTypeName
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDivider
 import io.github.takahashirinta.kanesumi.controls.MetroListRow
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
@@ -99,7 +100,7 @@ fun ErrorState(text: String, onRetry: () -> Unit) {
     ) {
         MetroText(text = text, color = LocalMetroColors.current.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        MetroButton(text = LocalStrings.current.retry, onClick = onRetry)
+        MetroButton(kind = MetroButtonKind.Accent, text = LocalStrings.current.retry, onClick = onRetry)
     }
 }
 
@@ -119,6 +120,8 @@ fun FileRow(
 ) {
     val strings = LocalStrings.current
     MetroListRow(
+        titleMaxLines = Int.MAX_VALUE,
+        subtitleMaxLines = Int.MAX_VALUE,
         title = file.fileName,
         subtitle = listOf(
             file.fileSubject.ifBlank { strings.unknownSubject },
@@ -144,6 +147,8 @@ fun FileRow(
 @Composable
 fun EbookRow(ebook: EbookPayload, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     MetroListRow(
+        titleMaxLines = Int.MAX_VALUE,
+        subtitleMaxLines = Int.MAX_VALUE,
         title = ebook.ebookName,
         subtitle = listOf(ebook.ebookSubject, ebook.author, ebook.publisher)
             .filter { it.isNotBlank() }
@@ -167,6 +172,8 @@ fun EbookRow(ebook: EbookPayload, onClick: () -> Unit, trailing: (@Composable ()
 @Composable
 fun BookmarkRow(bookmark: BookmarkPayload, onClick: () -> Unit) {
     MetroListRow(
+        titleMaxLines = Int.MAX_VALUE,
+        subtitleMaxLines = Int.MAX_VALUE,
         title = bookmark.title,
         subtitle = listOf(bookmark.subject, bookmark.description)
             .filter { it.isNotBlank() }

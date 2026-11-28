@@ -67,6 +67,7 @@ import io.github.pezmax.one.ui.component.openLocalFile
 import io.github.pezmax.one.ui.component.mimeOf
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDialog
 import io.github.takahashirinta.kanesumi.controls.MetroDivider
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
@@ -230,6 +231,8 @@ fun DownloadsScreen(app: AppViewModel) {
                 items(merged, key = { it.fileId }) { row ->
                     val item = items.firstOrNull { it.id == row.fileId && it.kind == "file" }
                     MetroListRow(
+                        titleMaxLines = Int.MAX_VALUE,
+                        subtitleMaxLines = Int.MAX_VALUE,
                         title = row.fileName.ifBlank { "文件 ${row.fileId}" },
                         subtitle = listOfNotNull(
                             displayStatusText(row.displayStatus, strings),
@@ -454,7 +457,7 @@ fun NoticeDialog(notice: Notice, onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                MetroButton(text = strings.moveOn, onClick = onDismiss)
+                MetroButton(kind = MetroButtonKind.Accent, text = strings.moveOn, onClick = onDismiss)
             }
         }
     }

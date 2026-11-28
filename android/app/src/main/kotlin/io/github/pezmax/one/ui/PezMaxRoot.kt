@@ -57,6 +57,7 @@ import io.github.pezmax.one.ui.screen.ReaderScreen
 import io.github.pezmax.one.ui.screen.SettingsScreen
 import io.github.pezmax.one.ui.screen.UploadsScreen
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
 import io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding
@@ -122,7 +123,7 @@ private fun RestoringScreen(app: AppViewModel) {
                 style = LocalMetroTypography.current.caption,
             )
             Spacer(Modifier.height(16.dp))
-            MetroButton(text = strings.skipRestore, onClick = app::skipRestore)
+            MetroButton(kind = MetroButtonKind.Accent, text = strings.skipRestore, onClick = app::skipRestore)
         }
     }
 }

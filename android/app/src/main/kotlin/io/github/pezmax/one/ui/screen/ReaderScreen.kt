@@ -61,6 +61,7 @@ import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.pezmax.one.ui.reader.PdfPageCache
 import io.github.pezmax.one.ui.reader.decodeSampledBitmap
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
 import io.github.takahashirinta.kanesumi.core.theme.LocalMetroColors
@@ -106,7 +107,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
             )
             when (item?.status) {
                 DownloadManager.Status.Failed -> EmptyState(item.error ?: strings.failed) {
-                    MetroButton(text = strings.retry, onClick = {
+                    MetroButton(kind = MetroButtonKind.Accent, text = strings.retry, onClick = {
                         ServiceLocator.downloads.retry(dest.kind, dest.fileId)
                     })
                 }
@@ -141,7 +142,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
                     }
                 })
                 EmptyState(strings.unsupportedPreview) {
-                    MetroButton(text = strings.open, onClick = { openLocalFile(context, file, mimeOf(dest.format)) })
+                    MetroButton(kind = MetroButtonKind.Accent, text = strings.open, onClick = { openLocalFile(context, file, mimeOf(dest.format)) })
                 }
             }
         }

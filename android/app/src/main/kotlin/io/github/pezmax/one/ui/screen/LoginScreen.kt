@@ -58,6 +58,7 @@ import io.github.pezmax.one.ui.AuthReport
 import io.github.pezmax.one.ui.ProbeResult
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDialog
 import io.github.takahashirinta.kanesumi.controls.MetroDivider
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
@@ -350,6 +351,7 @@ fun LoginScreen(app: AppViewModel) {
                         )
                         Spacer(Modifier.width(8.dp))
                         MetroButton(
+                            kind = MetroButtonKind.Accent,
                             text = strings.confirm,
                             onClick = {
                                 val trimmed = serverText.trim().trimEnd('/')
@@ -569,6 +571,7 @@ private fun LoginForm(
     CaptchaBlock(captcha, captchaLoading, captchaError, onRefreshCaptcha, code, onCodeChange)
     Spacer(Modifier.height(20.dp))
     MetroButton(
+        kind = MetroButtonKind.Accent,
         text = if (busy) strings.loggingIn else strings.login,
         onClick = { onSubmit(username, password) },
         enabled = !busy,
@@ -629,6 +632,7 @@ private fun RegisterForm(
     CaptchaBlock(captcha, captchaLoading, captchaError, onRefreshCaptcha, code, onCodeChange)
     Spacer(Modifier.height(20.dp))
     MetroButton(
+        kind = MetroButtonKind.Accent,
         text = if (busy) strings.registering else strings.register,
         onClick = {
             onSubmit(
@@ -679,6 +683,7 @@ private fun ResetForm(
         CaptchaBlock(captcha, captchaLoading, captchaError, onRefreshCaptcha, code, onCodeChange)
         Spacer(Modifier.height(20.dp))
         MetroButton(
+            kind = MetroButtonKind.Accent,
             text = strings.next,
             onClick = {
                 setBusy(true)
@@ -727,6 +732,7 @@ private fun ResetForm(
         AuthField(strings.confirmPassword, confirm, { confirm = it }, password = true)
         Spacer(Modifier.height(20.dp))
         MetroButton(
+            kind = MetroButtonKind.Accent,
             text = strings.confirm,
             onClick = {
                 val draft = ResetDraft(

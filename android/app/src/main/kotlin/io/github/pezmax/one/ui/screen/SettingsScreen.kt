@@ -43,6 +43,7 @@ import io.github.pezmax.one.ui.theme.AccentPresets
 import io.github.pezmax.one.ui.theme.AppearanceState
 import io.github.pezmax.one.ui.theme.accentColor
 import io.github.takahashirinta.kanesumi.controls.MetroButton
+import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDivider
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroSwitch
@@ -105,6 +106,7 @@ fun SettingsScreen(app: AppViewModel) {
             GroupDivider()
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 MetroButton(
+                    kind = MetroButtonKind.Accent,
                     text = strings.confirm,
                     onClick = {
                         val trimmed = server.trim().trimEnd('/')
@@ -195,6 +197,7 @@ fun SettingsScreen(app: AppViewModel) {
                     )
                     Spacer(Modifier.height(12.dp))
                     MetroButton(
+                        kind = MetroButtonKind.Accent,
                         text = strings.confirm,
                         onClick = {
                             settings.mirrorBase = mirrorBase.trim()
@@ -397,6 +400,7 @@ private fun UpdateActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MetroButton(
+            kind = MetroButtonKind.Accent,
             text = if (downloading) strings.downloading else strings.download,
             onClick = onDownload,
             enabled = !downloading,
