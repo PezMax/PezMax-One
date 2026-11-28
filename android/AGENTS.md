@@ -185,9 +185,9 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
    按「MVP 范围」的链路走一遍并截图。
 1. **网格视图点缩略图不跳页**：`feature/reader/ReaderScreen.kt` 里 `PdfGrid` 的 `onSelect` 丢掉了 `page`，
    只切回连续视图；`PdfGrid` 收了 `listState` 也没用。编译告警就是它的线索，修好后这 3 条告警随之消失。
-2. **密码框没有键盘类型**：Kanesumi 的 `MetroTextField` 不接 `keyboardOptions` / `keyboardActions`，
-   密码框只有 `PasswordVisualTransformation`，输入法可能记住或联想密码，也没有「下一项 / 完成」键（未在真机核实）。
-   要在 Kanesumi 上加参数，再按「升级 Kanesumi」走锁定流程。
+2. **键盘动作收尾**：`MetroTextField` 已透传 `keyboardOptions`（Kanesumi `3e22c7b`），auth 各表单与
+   服务器 / 镜像地址框已补 keyboardType / imeAction（密码框 `KeyboardType.Password`，末字段 `Done`）；
+   `keyboardActions`（回车直接提交）仍未接，无真实用例驱动，有需要再走「升级 Kanesumi」流程。
 3. **下载在后台会断**：没有前台服务；SAF / MediaStore 落盘与通知栏进度也未做。
 4. **数据层文案写死**：`DownloadManager`、`SessionRepository`、`AppViewModel` 里约 20 处中文绕过了 `Strings`，
    新代码不要照抄；要改成返回错误码、由页面翻译。
