@@ -1,11 +1,10 @@
-package io.github.pezmax.one.ui.reader
+package io.github.pezmax.one.feature.reader
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
-import io.github.pezmax.one.ServiceLocator
 import io.github.pezmax.one.core.reading.PageSize
 import io.github.pezmax.one.core.reading.PdfGeometry
 import kotlinx.coroutines.Dispatchers

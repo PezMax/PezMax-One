@@ -1,17 +1,12 @@
-package io.github.pezmax.one.ui.screen
+package io.github.pezmax.one.feature.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,8 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.pezmax.one.core.model.FilePayload
 import io.github.pezmax.one.ui.AppViewModel
-import io.github.pezmax.one.ui.Dest
-import io.github.pezmax.one.ui.LibraryViewModel
+import io.github.pezmax.one.ui.nav.Dest
 import io.github.pezmax.one.ui.component.BookmarkRow
 import io.github.pezmax.one.ui.component.DownloadAction
 import io.github.pezmax.one.ui.component.EbookRow
@@ -49,7 +43,6 @@ import io.github.takahashirinta.kanesumi.controls.MetroTabItem
 import io.github.takahashirinta.kanesumi.controls.MetroTabRow
 import io.github.takahashirinta.kanesumi.controls.MetroTextField
 import io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding
-import io.github.takahashirinta.kanesumi.core.insets.metroStatusBarsPadding
 import io.github.takahashirinta.kanesumi.core.theme.LocalMetroColors
 import io.github.takahashirinta.kanesumi.core.theme.LocalMetroTypography
 import io.github.takahashirinta.kanesumi.core.theme.MetroIcon
@@ -271,4 +264,3 @@ private fun BookmarkTab(app: AppViewModel, bookmarks: List<io.github.pezmax.one.
         }
     }
 }
-

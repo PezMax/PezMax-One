@@ -1,4 +1,4 @@
-package io.github.pezmax.one.ui.screen
+package io.github.pezmax.one.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
@@ -34,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.github.pezmax.one.ServiceLocator
 import io.github.pezmax.one.core.model.RankEntry
 import io.github.pezmax.one.ui.AppViewModel
-import io.github.pezmax.one.ui.Dest
+import io.github.pezmax.one.ui.nav.Dest
 import io.github.pezmax.one.ui.component.EmptyState
 import io.github.pezmax.one.ui.component.SectionLabel
 import io.github.pezmax.one.ui.i18n.LocalStrings
@@ -50,17 +49,25 @@ import io.github.takahashirinta.kanesumi.core.theme.LocalMetroTypography
 import io.github.takahashirinta.kanesumi.core.theme.MetroIcon
 import io.github.takahashirinta.kanesumi.core.theme.MetroText
 import io.github.takahashirinta.kanesumi.structure.MetroAppBar
+import io.github.pezmax.one.data.SessionState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.pezmax.one.feature.community.CommunityViewModel
+import io.github.pezmax.one.feature.notice.NoticeViewModel
 
 /**
  * 首页：欢迎块 + 快速入口 + 上传排行。
  * 排行有 Redis 503 的历史问题，失败时显示上次缓存 / 空态，**不让首屏等排行**。
  */
 @Composable
-fun HomeScreen(app: AppViewModel) {
+fun HomeScreen(
+    app: AppViewModel,
+    notices: NoticeViewModel = viewModel(),
+    community: CommunityViewModel = viewModel(),
+) {
     val strings = LocalStrings.current
-    val rank by app.rank.collectAsState()
-    val unread by app.unread.collectAsState()
-    val scrollNotice by app.scrollNotice.collectAsState()
+    val rank by community.rank.collectAsState()
+    val unread by notices.unread.collectAsState()
+    val scrollNotice by notices.scrollNotice.collectAsState()
     val session by app.sessionState.collectAsState()
     val user = (session as? io.github.pezmax.one.data.SessionState.LoggedIn)?.profile
 
@@ -70,7 +77,7 @@ fun HomeScreen(app: AppViewModel) {
                 title = strings.appName,
                 actions = {
                     Box {
-                        MetroIconButton(onClick = { app.openNoticeList() }) {
+                        MetroIconButton(onClick = { notices.loadList { app.open(Dest.Notices) } }) {
                             MetroIcon(Icons.Filled.Notifications, strings.notification, sizeDp = 22.dp)
                         }
                         if (unread > 0) {
@@ -116,7 +123,7 @@ fun HomeScreen(app: AppViewModel) {
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .background(LocalMetroColors.current.surfaceVariant)
                         .clickable {
-                            app.openNoticeList()
+                            notices.loadList { app.open(Dest.Notices) }
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +192,7 @@ fun HomeScreen(app: AppViewModel) {
 }
 
 /** 排行副标题：上传量为主；两个数字一致时不把同一个数写两遍。 */
-private fun rankSubtitle(entry: RankEntry, strings: Strings): String {
+internal fun rankSubtitle(entry: RankEntry, strings: Strings): String {
     val base = "${strings.uploads} ${entry.uploads}"
     return if (entry.count == entry.uploads) base else "$base · ${strings.files} ${entry.count}"
 }
@@ -210,46 +217,3 @@ private fun QuickEntry(label: String, icon: androidx.compose.ui.graphics.vector.
         }
     }
 }
-
-/** 社区：上传排行（Top 50）。目前只有排行可用；「TA 的公开文件列表」上游没有端点。 */
-@Composable
-fun CommunityScreen(app: AppViewModel) {
-    val strings = LocalStrings.current
-    val rank by app.rank.collectAsState()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomOverlayPadding()) {
-        item { MetroAppBar(title = strings.community) }
-        item {
-            MetroText(
-                text = "按上传量排行；公开文件列表端点上游尚未提供。",
-                color = LocalMetroColors.current.onSurfaceVariant,
-                style = LocalMetroTypography.current.caption,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-        if (rank.isEmpty()) {
-            item { EmptyState(strings.empty) }
-        } else {
-            itemsIndexed(rank, key = { _, entry -> entry.userId }) { index, entry ->
-                MetroListRow(
-                    titleMaxLines = Int.MAX_VALUE,
-                    subtitleMaxLines = Int.MAX_VALUE,
-                    title = entry.userName,
-                    subtitle = rankSubtitle(entry, strings),
-                    leading = {
-                        MetroText(
-                            text = "${index + 1}",
-                            color = if (index < 3) LocalMetroColors.current.primary else LocalMetroColors.current.onSurfaceVariant,
-                            style = LocalMetroTypography.current.title,
-                            modifier = Modifier.width(36.dp).padding(start = 16.dp),
-                        )
-                    },
-                    onClick = null,
-                    contentPadding = PaddingValues(start = 0.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                )
-            }
-        }
-    }
-}
-
-
-

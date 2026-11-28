@@ -1,4 +1,4 @@
-package io.github.pezmax.one.ui.screen
+package io.github.pezmax.one.feature.reader
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -48,18 +48,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pezmax.one.ServiceLocator
-import io.github.pezmax.one.core.reading.PageSize
 import io.github.pezmax.one.core.reading.PdfGeometry
 import io.github.pezmax.one.data.DownloadManager
 import io.github.pezmax.one.ui.AppViewModel
-import io.github.pezmax.one.ui.Dest
+import io.github.pezmax.one.ui.nav.Dest
 import io.github.pezmax.one.ui.component.EmptyState
 import io.github.pezmax.one.ui.component.LoadingBox
 import io.github.pezmax.one.ui.component.openLocalFile
 import io.github.pezmax.one.ui.component.mimeOf
 import io.github.pezmax.one.ui.i18n.LocalStrings
-import io.github.pezmax.one.ui.reader.PdfPageCache
-import io.github.pezmax.one.ui.reader.decodeSampledBitmap
 import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
@@ -396,6 +393,3 @@ private fun ImageReader(app: AppViewModel, dest: Dest.Reader, file: File) {
         }
     }
 }
-
-
-

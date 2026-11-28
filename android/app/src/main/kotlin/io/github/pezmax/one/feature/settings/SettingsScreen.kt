@@ -1,4 +1,4 @@
-package io.github.pezmax.one.ui.screen
+package io.github.pezmax.one.feature.settings
 
 import android.content.Intent
 import android.net.Uri
@@ -58,6 +58,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.pezmax.one.BuildConfig
 
 /**
  * 设置：服务器地址（改后清会话，D13）、强调色（D11 五色）、深浅色、更新镜像（D12）、
@@ -67,7 +69,7 @@ import java.io.File
  * 不在页面左侧堆一串大小不一的按钮——那是之前最不像 Metro 的地方。
  */
 @Composable
-fun SettingsScreen(app: AppViewModel) {
+fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
     val strings = LocalStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -78,7 +80,7 @@ fun SettingsScreen(app: AppViewModel) {
     val accent by AppearanceState.accent.collectAsState()
     val themeMode by AppearanceState.themeMode.collectAsState()
     var cacheSize by remember { mutableStateOf(ServiceLocator.localStore.cacheSizeBytes()) }
-    val update by app.update.collectAsState()
+    val update by updater.update.collectAsState()
     var checking by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
     val bottomInset = bottomOverlayPadding().calculateBottomPadding()
@@ -236,14 +238,14 @@ fun SettingsScreen(app: AppViewModel) {
 
         SectionHeader(strings.about)
         SettingGroup {
-            SettingRow(strings.version, app.versionName)
+            SettingRow(strings.version, BuildConfig.VERSION_NAME)
             GroupDivider()
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroButton(
                     text = if (checking) strings.loading else strings.checkUpdate,
                     onClick = {
                         checking = true
-                        app.checkUpdate(force = true) { info ->
+                        updater.check(force = true) { info ->
                             checking = false
                             if (info == null) app.toast(strings.upToDate)
                         }
@@ -284,7 +286,7 @@ fun SettingsScreen(app: AppViewModel) {
                             }
                         }
                     },
-                    onLater = { app.skipUpdate() },
+                    onLater = { updater.skip() },
                 )
             }
         }

@@ -2,7 +2,6 @@ package io.github.pezmax.one.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,54 +12,46 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.pezmax.one.ServiceLocator
-import io.github.pezmax.one.data.DownloadManager
 import io.github.pezmax.one.data.SessionState
-import io.github.pezmax.one.ui.component.downloadStatusText
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.pezmax.one.ui.i18n.Strings
-import io.github.pezmax.one.ui.screen.BookmarkDetailScreen
-import io.github.pezmax.one.ui.screen.CommunityScreen
-import io.github.pezmax.one.ui.screen.DownloadsScreen
-import io.github.pezmax.one.ui.screen.EbookDetailScreen
-import io.github.pezmax.one.ui.screen.FavoritesScreen
-import io.github.pezmax.one.ui.screen.FileDetailScreen
-import io.github.pezmax.one.ui.screen.HomeScreen
-import io.github.pezmax.one.ui.screen.LibraryScreen
-import io.github.pezmax.one.ui.screen.LoginScreen
-import io.github.pezmax.one.ui.screen.MeScreen
-import io.github.pezmax.one.ui.screen.NoticeDialog
-import io.github.pezmax.one.ui.screen.NoticeListScreen
-import io.github.pezmax.one.ui.screen.ReaderScreen
-import io.github.pezmax.one.ui.screen.SettingsScreen
-import io.github.pezmax.one.ui.screen.UploadsScreen
+import io.github.pezmax.one.feature.library.BookmarkDetailScreen
+import io.github.pezmax.one.feature.community.CommunityScreen
+import io.github.pezmax.one.feature.downloads.DownloadsScreen
+import io.github.pezmax.one.feature.library.EbookDetailScreen
+import io.github.pezmax.one.feature.me.FavoritesScreen
+import io.github.pezmax.one.feature.library.FileDetailScreen
+import io.github.pezmax.one.feature.home.HomeScreen
+import io.github.pezmax.one.feature.library.LibraryScreen
+import io.github.pezmax.one.feature.auth.LoginScreen
+import io.github.pezmax.one.feature.me.MeScreen
+import io.github.pezmax.one.feature.notice.NoticeDialog
+import io.github.pezmax.one.feature.notice.NoticeListScreen
+import io.github.pezmax.one.feature.reader.ReaderScreen
+import io.github.pezmax.one.feature.settings.SettingsScreen
+import io.github.pezmax.one.feature.me.UploadsScreen
 import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
 import io.github.takahashirinta.kanesumi.controls.MetroProgressIndicator
-import io.github.takahashirinta.kanesumi.core.insets.bottomOverlayPadding
 import io.github.takahashirinta.kanesumi.core.insets.metroNavigationBarsPadding
 import io.github.takahashirinta.kanesumi.core.theme.LocalMetroColors
 import io.github.takahashirinta.kanesumi.core.theme.LocalMetroTypography
@@ -69,10 +60,20 @@ import io.github.takahashirinta.kanesumi.core.theme.MetroText
 import io.github.takahashirinta.kanesumi.structure.MetroShell
 import io.github.takahashirinta.kanesumi.structure.bottomnav.MetroBottomNav
 import io.github.takahashirinta.kanesumi.structure.bottomnav.MetroBottomNavItem
+import io.github.pezmax.one.feature.downloads.DownloadBar
+import io.github.pezmax.one.feature.community.CommunityViewModel
+import io.github.pezmax.one.feature.notice.NoticeViewModel
+import io.github.pezmax.one.feature.settings.UpdateViewModel
+import io.github.pezmax.one.ui.nav.Dest
 
 @Composable
 fun PezMaxRoot() {
     val app: AppViewModel = viewModel()
+    // 这几个功能 ViewModel 要在登录那一刻就订阅会话（弹窗、排行、更新检查），所以在根上先取一次；
+    // 页面里再 viewModel() 拿到的是同一个 Activity 作用域实例。
+    val notices: NoticeViewModel = viewModel()
+    viewModel<CommunityViewModel>()
+    viewModel<UpdateViewModel>()
     val strings = remember { Strings() }
     CompositionLocalProvider(LocalStrings provides strings) {
         val session by app.sessionState.collectAsState()
@@ -81,9 +82,9 @@ fun PezMaxRoot() {
             SessionState.Restoring -> RestoringScreen(app)
             is SessionState.LoggedIn -> Shell(app)
         }
-        val popups by app.popupQueue.collectAsState()
+        val popups by notices.popupQueue.collectAsState()
         popups.firstOrNull()?.let { notice ->
-            NoticeDialog(notice = notice, onDismiss = { app.confirmNotice(notice) })
+            NoticeDialog(notice = notice, onDismiss = { notices.confirm(notice) })
         }
         ToastHost(app)
     }
@@ -165,7 +166,7 @@ private fun Shell(app: AppViewModel) {
             when (dest) {
                 Dest.Home -> HomeScreen(app)
                 Dest.Library -> LibraryScreen(app)
-                Dest.Community -> CommunityScreen(app)
+                Dest.Community -> CommunityScreen()
                 Dest.Me -> MeScreen(app)
                 Dest.Settings -> SettingsScreen(app)
                 Dest.Downloads -> DownloadsScreen(app)
@@ -177,67 +178,6 @@ private fun Shell(app: AppViewModel) {
                 is Dest.BookmarkDetail -> BookmarkDetailScreen(app, dest.bookmark)
                 is Dest.Reader -> ReaderScreen(app, dest)
             }
-        }
-    }
-}
-
-/** 底部下载叠层：只在有活动 / 失败任务时出现；点开进「我的下载」。 */
-@Composable
-private fun DownloadBar(onOpen: () -> Unit) {
-    val items by ServiceLocator.downloads.items.collectAsState()
-    val active = items.filter {
-        it.status == DownloadManager.Status.Running || it.status == DownloadManager.Status.Queued
-    }
-    val failed = items.count { it.status == DownloadManager.Status.Failed }
-    val latest = active.lastOrNull()
-    if (active.isEmpty() && failed == 0) return
-    val strings = LocalStrings.current
-    if (active.isEmpty() && failed == 0) return
-    io.github.takahashirinta.kanesumi.core.insets.rememberBottomStackReservation(
-        key = "pezmax.downloadBar",
-        heightDp = 44.dp,
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(LocalMetroColors.current.surfaceVariant)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (latest != null) {
-            MetroIcon(Icons.Filled.Download, null, tint = LocalMetroColors.current.primary, sizeDp = 20.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                MetroText(
-                    text = latest.name,
-                    style = LocalMetroTypography.current.body,
-                    color = LocalMetroColors.current.onSurface,
-                )
-                val percent = if (latest.total > 0) (latest.progress * 100).toInt() else 0
-                MetroText(
-                    text = "${downloadStatusText(latest, strings)} · $percent%",
-                    style = LocalMetroTypography.current.label,
-                    color = LocalMetroColors.current.onSurfaceVariant,
-                )
-            }
-            if (latest.total > 0) {
-                MetroText(
-                    text = "${(latest.progress * 100).toInt()}%",
-                    style = LocalMetroTypography.current.caption,
-                    color = LocalMetroColors.current.onSurfaceVariant,
-                )
-            } else {
-                MetroProgressIndicator(sizeDp = 18.dp, strokeDp = 2.dp)
-            }
-        } else {
-            MetroIcon(Icons.Filled.DownloadDone, null, tint = LocalMetroColors.current.primary, sizeDp = 20.dp)
-            Spacer(Modifier.width(12.dp))
-            MetroText(
-                text = "${strings.downloads} · ${failed} 个失败",
-                style = LocalMetroTypography.current.body,
-                modifier = Modifier.weight(1f),
-            )
         }
     }
 }
@@ -275,6 +215,3 @@ private fun ToastHost(app: AppViewModel) {
         }
     }
 }
-
-
-

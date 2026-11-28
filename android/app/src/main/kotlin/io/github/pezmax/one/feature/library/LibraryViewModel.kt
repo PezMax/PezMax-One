@@ -1,4 +1,4 @@
-package io.github.pezmax.one.ui
+package io.github.pezmax.one.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

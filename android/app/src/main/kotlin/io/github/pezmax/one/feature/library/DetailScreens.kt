@@ -1,11 +1,9 @@
-package io.github.pezmax.one.ui.screen
+package io.github.pezmax.one.feature.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -41,10 +39,8 @@ import io.github.pezmax.one.core.model.FilePayload
 import io.github.pezmax.one.core.net.ApiResult
 import io.github.pezmax.one.core.url.UrlNormalizer
 import io.github.pezmax.one.ui.AppViewModel
-import io.github.pezmax.one.ui.Dest
-import io.github.pezmax.one.ui.component.DownloadAction
+import io.github.pezmax.one.ui.nav.Dest
 import io.github.pezmax.one.ui.component.KeyValueRow
-import io.github.pezmax.one.ui.component.LoadingBox
 import io.github.pezmax.one.ui.component.formatIcon
 import io.github.pezmax.one.ui.component.formatSize
 import io.github.pezmax.one.ui.component.openUrl
@@ -61,6 +57,10 @@ import io.github.takahashirinta.kanesumi.core.theme.MetroIcon
 import io.github.takahashirinta.kanesumi.core.theme.MetroText
 import io.github.takahashirinta.kanesumi.structure.MetroAppBar
 import kotlinx.coroutines.launch
+import io.github.pezmax.one.data.DownloadManager
+import io.github.pezmax.one.ui.component.mimeOf
+import io.github.pezmax.one.ui.component.openLocalFile
+import io.github.pezmax.one.ui.component.apiErrorText
 
 /** 资料详情：元信息 + 阅读 / 下载 / 收藏。叶子 payload 直接来自树，不必再请求一次。 */
 @Composable
@@ -151,7 +151,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                             favorite = next
                             app.toast(if (next) strings.favorited else strings.unfavorite)
                         } else {
-                            app.toast(app.errorText(result) ?: strings.requestFailed)
+                            app.toast(apiErrorText(result) ?: strings.requestFailed)
                         }
                     }
                 }) {
@@ -248,7 +248,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
                                 val userId = ServiceLocator.settings.userId
                                 val result = ServiceLocator.library.toggleFavorite("ebook", ebook.key, userId, next)
                                 if (result is ApiResult.Success) favorite = next
-                                else app.toast(app.errorText(result) ?: strings.requestFailed)
+                                else app.toast(apiErrorText(result) ?: strings.requestFailed)
                             }
                         },
                         containerColor = LocalMetroColors.current.surfaceVariant,
@@ -359,4 +359,3 @@ fun BookmarkDetailScreen(app: AppViewModel, bookmark: BookmarkPayload) {
         }
     }
 }
-
