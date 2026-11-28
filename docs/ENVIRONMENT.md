@@ -87,8 +87,9 @@ Kanesumi harness 只在 Linux（Wayland）上编译与运行。
 | JDK 21（Gradle 守护进程，Kanesumi/Ncrust 同款；`~/.gradle/jdks` 已缓存） | ✅ 21.0.7 |
 | Android SDK，platform 36，build-tools 36 | ✅ `D:\Applications\AndroidSDK`（`android/local.properties` 写 `sdk.dir`，该文件不入库） |
 | Gradle | 随 wrapper，与 Ncrust 同版本（9.3.1） |
-| 模拟器 | ✅ AVD `Pixel_10`（API 37，x86_64）；数据目录已挪到 `D:\AndroidAvd`（C: 空间不足，`~/.android/avd/Pixel_10.ini` 的 `path` 指向它） |
-| release 签名 `keystore.properties` | ⏳ 发布前准备，不入库 |
+| 模拟器 | ❌ 2026-11-28 起不来：`emulator -accel-check` 报「Android Emulator hypervisor driver is not installed」，x86_64 镜像要求硬件加速。11-08 时还能跑。修复要装 hypervisor 驱动（SDK Manager → Android Emulator hypervisor driver，或启用 Windows Hypervisor Platform），需管理员权限。AVD `Pixel_10`（API 37，x86_64）数据目录在 `D:\AndroidAvd`（C: 空间不足，`~/.android/avd/Pixel_10.ini` 的 `path` 指向它） |
+| 真机 | 本机常连着一台 USB 真机（`adb devices` 可见）。**它不是测试设备**：`adb install` 前先确认目标，模拟器与真机同时在线时用 `-s` 指定，往真机装包先问负责人 |
+| release 签名 `keystore.properties` | ⏳ 正式密钥由负责人准备，不入库；格式见 `android/AGENTS.md`「构建与验证」 |
 
 Android 端联调（2026-11-08 实测）：
 

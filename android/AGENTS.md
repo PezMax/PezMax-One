@@ -2,10 +2,23 @@
 
 本文件是 `android/` 目录的权威指南。仓库级约定见仓根 `AGENTS.md`，跨端架构见 `docs/ARCHITECTURE.md`。
 
-**状态（2026-11-08）**：M1 首版已落地。`core/` 跑通仓根 `spec/fixtures/` 的十份夹具，
-`app/` 用 Kanesumi 组件接上登录、资料库（文件树 / 搜索 / 电子书 / 书签）、详情、PDF / 图片 / TXT 阅读器、
-下载队列、我的（收藏 / 下载 / 上传）、通知与设置。A1（composite build）通过，A2（大 PDF）与 A3（EPUB）
-**未做**；APK 只在模拟器（Pixel 10 / API 37）上冒烟过，中端真机与 100 页以上扫描件还要跑一轮。
+**状态（2026-11-28）**：团队开发的框架已搭好：按功能拆包、Kanesumi 锁定提交、CI 门禁、release 构建。
+功能面与 11-08 首版相同：`core/` 跑通十份夹具，`app/` 接上登录、资料库、详情、PDF / 图片 / TXT 阅读器、
+下载队列、我的、通知与设置。A1 通过，A2（大 PDF）与 A3（EPUB）**未做**。
+**11-09 之后的 APK 没有在任何设备上看过**：本机模拟器缺 hypervisor 驱动（`docs/ENVIRONMENT.md`），
+Kanesumi 默认值跟进、拆包与 release 包都只验到「编译通过」。
+
+## MVP 范围（负责人 2026-11-28 定）
+
+**试卷阅读循环 + 账号基座；社区暂缓。** 验收按这条链路在测试服或 devserver 上手工走一遍：
+
+1. 账号：注册（三步）→ 登录（验证码）→ 两步找回 → 登出；启动恢复会话；401 回登录页。
+2. 找卷：资料库文件树 / 条件筛选 / 全库搜索 → 详情。
+3. 读卷：下载（续传、串行队列、进度条）→ PDF 连续 / 网格阅读、图片、TXT。
+4. 回看：我的下载、我的收藏；再次打开走本地文件。
+
+不在 MVP：社区（排行页只维持现状、不扩展）、上传、电子书 / 书签的扩展能力、EPUB 内嵌、宽屏侧栏。
+上面的链路拆分是按现有页面写的，负责人可直接改这一节。
 
 > 样板是兄弟仓库 Ncrust 的 Android 端（`../../Ncrust/AGENTS.md`），本文没写的工程细节按 Ncrust 的做法办。
 
@@ -14,7 +27,7 @@
 | 决策 | 结论 | 原因 |
 |---|---|---|
 | UI | Jetpack Compose + **Kanesumi-sec-a**；**不依赖 `material3`**，Material 只允许 `material-icons-extended`（图标） | 与 Ncrust 一致；Kanesumi 组件已覆盖外壳、列表、对话框、底部表单 |
-| 引用 Kanesumi | composite build：`android/settings.gradle.kts` 里 `includeBuild("../../Kanesumi-sec-a")` + 显式 `dependencySubstitution`；Kanesumi 上 Maven Central 后删除该块 | Ncrust 已验证；注意本项目 Gradle 根在 `android/`，相对路径比 Ncrust 多一层 |
+| 引用 Kanesumi | composite build：`android/settings.gradle.kts` 里 `includeBuild("../../Kanesumi-sec-a")` + 显式 `dependencySubstitution`；Kanesumi 上 Maven Central 后删除该块。**锁定提交**：构建时比对兄弟仓 HEAD 与 `gradle.properties` 的 `kanesumi.commit`，不一致即报错 | Ncrust 已验证；注意本项目 Gradle 根在 `android/`，相对路径比 Ncrust 多一层。锁定是因为 Kanesumi 版本号恒为 SNAPSHOT，`b177990` 改默认值曾让 PezMax 静默变样 |
 | 工具链 | 与 Kanesumi-sec-a / Ncrust 对齐（compileSdk 36、Kotlin 1.9.24、Compose BOM 2024.12.01、AGP 8.5.0、Java 11），minSdk 24（D7） | composite build 要求版本相容；先跟随，不单独升级 |
 | 业务核心 | `core/` 模块（纯 Kotlin/JVM，无 Android 依赖），JVM 单测读 `../../spec/fixtures/` | 与另两端对称；页面里不写协议与状态机 |
 | 状态 | 无 DI 框架，单例服务定位（`ServiceLocator`）；`ViewModel + StateFlow`；高频值在叶子 composable 或 draw scope 里收集 | 同 Ncrust |
@@ -35,12 +48,35 @@
 
 ```
 android/
-├── settings.gradle.kts        # includeBuild("../../Kanesumi-sec-a")
+├── settings.gradle.kts        # includeBuild("../../Kanesumi-sec-a") + 锁定提交检查
+├── gradle.properties          # kanesumi.commit、pezmax.baseUrl
 ├── gradle/libs.versions.toml  # 版本目录，模块里不散写版本号
 ├── core/                      # 纯 Kotlin/JVM：契约、业务、状态机；JVM 单测跑 spec 夹具
 │   └── src/test/kotlin/…      # 读 ../../spec/fixtures，不复制夹具
-└── app/                       # Compose + Kanesumi：页面、阅读器、平台集成
+└── app/src/main/kotlin/io/github/pezmax/one/
+    ├── ServiceLocator.kt      # 进程级单例：client、settings、各 Repository
+    ├── data/                  # Repository：调 core + 落盘（会话、资料、下载、通知、更新）
+    ├── ui/                    # 外壳，所有功能共用
+    │   ├── PezMaxRoot.kt      #   会话三态切换、底部导航、页面栈 → 页面
+    │   ├── AppViewModel.kt    #   只管会话生命周期、页面栈、toast
+    │   ├── nav/Dest.kt        #   页面目的地
+    │   ├── component/         #   通用行 / 空态 / 错误态 / apiErrorText
+    │   └── i18n/ theme/
+    └── feature/               # 一个功能一个包：页面 + 该功能自己的 ViewModel
+        ├── auth/              #   登录 / 注册 / 找回（AuthViewModel）
+        ├── home/  library/  reader/  downloads/  me/  notice/  settings/
+        └── community/         #   排行；MVP 暂缓，只维持现状
 ```
+
+**功能包的规矩**（多人并行不撞车靠这几条）：
+
+- 功能状态放 `feature/<功能>/<功能>ViewModel`，订阅 `ServiceLocator.session.state`：登录时自己加载，
+  登出时自己清空。**不要往 `AppViewModel` 里加功能状态**。
+- 需要在登录那一刻就开始工作的 ViewModel（弹窗、更新检查），在 `PezMaxRoot` 里先 `viewModel<…>()` 取一次；
+  页面里再取到的是同一个 Activity 作用域实例。
+- 页面签名 `XxxScreen(app: AppViewModel, vm: XxxViewModel = viewModel())`：`app` 只用来导航和 toast。
+- 新增页面：`ui/nav/Dest.kt` 加一项 → `PezMaxRoot` 的 `when` 接上 → 文案加进 `ui/i18n/Strings.kt`，挨着同功能的已有字段放，减少合并冲突。
+- 功能之间不互相 import 页面；共用的行 / 态放 `ui/component/`。接口错误一律 `apiErrorText(result)`。
 
 - 窄屏（< 600dp）：`MetroShell` + `MetroBottomNav`（首页 / 资料库 / 社区 / 我的），资料库内用 `MetroTabRow`
   切资料、电子书、书签。
@@ -99,15 +135,35 @@ android/
 
 ## 构建与验证
 
+**新人第一次上手**：
+
+```powershell
+# 两个仓必须同级，组合构建按 ../../Kanesumi-sec-a 找
+git clone https://github.com/PezMax/PezMax-One.git
+git clone https://github.com/GuitaristRin/Kanesumi-sec-a.git
+cd Kanesumi-sec-a; git checkout <android/gradle.properties 里的 kanesumi.commit>; cd ..
+# JDK 17 + 21、Android SDK platform 36；android/local.properties 写 sdk.dir（不入库），见 docs/ENVIRONMENT.md
+```
+
 ```powershell
 cd android
-.\gradlew.bat :core:test          # 十份夹具，全部读 ../../spec
-.\gradlew.bat :app:assembleDebug  # APK 在 app/build/outputs/apk/debug/
+.\gradlew.bat :core:test            # 十份夹具，全部读 ../../spec；改了夹具会自动重跑
+.\gradlew.bat :app:assembleDebug    # APK 在 app/build/outputs/apk/debug/
+.\gradlew.bat :app:assembleRelease  # R8；无 keystore.properties 时出 app-release-unsigned.apk
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-- 本机验证（2026-11-08）：`:core:test` 全绿；`:app:assembleDebug` 通过；模拟器 Pixel 10（API 37）
-  上跑过登录（devserver `demo/demo1234`）、树导航、TXT / PDF 阅读、下载与「我的下载」、我的、设置。
+- **提交前门禁** = CI（`.github/workflows/android.yml`）跑的那三条：`:core:test`、`assembleDebug`、`assembleRelease`，
+  且不新增编译告警。当前故意保留 4 条告警，见「已知缺口」第 1 条与 `DownloadManager` 的 `lastPersist`（疑似编译器误报）。
+- **升级 Kanesumi**：改 `gradle.properties` 的 `kanesumi.commit`，单独一个 `build(android)` 提交，正文列出
+  这段区间里 Kanesumi 的破坏性变更与 PezMax 的跟进；跟进改动出图确认后再提交。
+  正在同时改 Kanesumi 本身时，构建加 `-Pkanesumi.allowUnpinned=true`，把不一致降为警告。
+- **release 签名**：`android/keystore.properties`（已 gitignore）写 `storeFile` / `storePassword` / `keyAlias` / `keyPassword`，
+  `storeFile` 相对 `android/`。正式密钥由负责人保管，不进仓、不进 CI。
+- 本机验证（2026-11-28）：`:core:test` 全绿（56 例）；`assembleDebug` 通过；`assembleRelease` 出 1.5 MB unsigned 包，
+  临时密钥走过签名分支（`apksigner verify` 通过）。**没装机**：模拟器缺 hypervisor 驱动，release 包从未运行过。
+- 2026-11-08 曾在模拟器 Pixel 10（API 37）上跑过登录（devserver `demo/demo1234`）、树导航、TXT / PDF 阅读、
+  下载与「我的下载」、我的、设置；那之后的改动都没有上机。
 - **devserver 联调**：`spec/tools/devserver` 起在 `127.0.0.1:9033`，模拟器里服务器填 `http://10.0.2.2:9033`；
   登录页底部「服务器」可改（登录前也能改）。devserver 现生成的 PDF 没有中文字体，页面里的中文显示为 `?`，
   这是镜像的取巧实现，不是客户端问题。
@@ -123,17 +179,30 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## 已知缺口（按优先级）
 
-0. **依赖 Kanesumi 的一处控件修复**：`MetroTextField` 原先只有文字宽度可点，实机上「用户名 / 密码点不进去」。
-  已在 Kanesumi-sec-a `b8e51a5`（`fix(controls): MetroTextField 整块底板可聚焦`）修掉；组合构建取的是本地源码，
-   拉 Kanesumi 时不要回退到该提交之前，否则死区复现。
-1. **上传**：SAF 多选 / 文件夹、multipart 流式、转档排队提示、我的上传的编辑与删除。
-2. **EPUB**：A3 选型前只做外链；选型后阅读器与 Windows 共用同一套前端资产。
-3. **宽屏**：≥ 600dp 的 `MetroSidebar` 与 `ResponsiveContent` 居中限宽。
-4. **下载体验**：前台服务 / 通知栏进度、SAF 或 MediaStore 落盘、服务端记录合并的 ebook 分支。
-5. **通知**：铃铛未读只在应用内；`POST_NOTIFICATIONS` 运行时请求未做（当前不用系统通知）。
-6. **观感**：登录 / 首页 / 设置已按 2026-11-09 的构图收过一轮；详情页封面位仍是占位块，
-   资料库树行与各页空态还可以再收，图标族尚未统一。
-7. **测试**：`app/` 只有 JVM 单测位（`core`），没有 instrumentation；界面回归靠手工。
+**MVP 链路内**（先做这些）：
+
+0. **上机回归**：11-09 之后的三处改动（Kanesumi 默认值跟进、按功能拆包、release 包）都没在设备上看过，
+   按「MVP 范围」的链路走一遍并截图。
+1. **网格视图点缩略图不跳页**：`feature/reader/ReaderScreen.kt` 里 `PdfGrid` 的 `onSelect` 丢掉了 `page`，
+   只切回连续视图；`PdfGrid` 收了 `listState` 也没用。编译告警就是它的线索，修好后这 3 条告警随之消失。
+2. **密码框没有键盘类型**：Kanesumi 的 `MetroTextField` 不接 `keyboardOptions` / `keyboardActions`，
+   密码框只有 `PasswordVisualTransformation`，输入法可能记住或联想密码，也没有「下一项 / 完成」键（未在真机核实）。
+   要在 Kanesumi 上加参数，再按「升级 Kanesumi」走锁定流程。
+3. **下载在后台会断**：没有前台服务；SAF / MediaStore 落盘与通知栏进度也未做。
+4. **数据层文案写死**：`DownloadManager`、`SessionRepository`、`AppViewModel` 里约 20 处中文绕过了 `Strings`，
+   新代码不要照抄；要改成返回错误码、由页面翻译。
+5. **测试**：`app/` 没有 instrumentation，界面回归靠手工；`core` 的夹具是唯一的自动化真值。
+
+**MVP 之后**：
+
+6. **上传**：SAF 多选 / 文件夹、multipart 流式、转档排队提示、我的上传的编辑与删除。
+7. **EPUB**：A3 选型前只做外链；选型后阅读器与 Windows 共用同一套前端资产。
+8. **宽屏**：≥ 600dp 的 `MetroSidebar` 与 `ResponsiveContent` 居中限宽。
+9. **通知**：铃铛未读只在应用内；`POST_NOTIFICATIONS` 运行时请求未做（当前不用系统通知）。
+10. **观感**：详情页封面位仍是占位块，资料库树行与各页空态还可以再收，图标族尚未统一；
+    按钮目前全部按 Kanesumi 旧默认补了 `Accent`，要不要按新规范分 Standard / Accent 两层，是一次设计决定。
+
+**Kanesumi 依赖备忘**：`MetroTextField` 整块可聚焦的修复在 Kanesumi `b8e51a5`，锁定提交不能早于它，否则「点不进输入框」复现。
 
 ## 本端纪律
 

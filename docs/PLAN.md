@@ -152,6 +152,15 @@ Linux 与 Android 各自按「MVP（同 Windows M1 范围）→ 对齐（同 Win
 
 排期含义：Android 已能当「spec 的第二读者」使用——夹具改动先在 `android/core` 上跑一遍，比等 Linux 起步更快暴露歧义。
 
+### Android MVP（2026-11-28 负责人定）
+
+Android 交给一个小团队快速出 MVP。**范围：试卷阅读循环 + 账号基座，社区暂缓**；链路与验收写在
+`android/AGENTS.md`「MVP 范围」。这意味着 Android 不再等 Windows M1 收尾，与 M4 的「MVP → 对齐」两段式里的第一段对应，
+但范围比 Windows M1 窄：上传、电子书 / 书签扩展、EPUB 内嵌、宽屏都在 MVP 之外。
+
+开工前先搭了团队框架（同日）：按功能拆包、Kanesumi 锁定提交、CI 门禁、release 构建。
+下一步按 `android/AGENTS.md`「已知缺口 · MVP 链路内」的顺序做，第一条是上机回归。
+
 
 ## 等负责人提供
 
