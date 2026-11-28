@@ -201,6 +201,14 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 9. **通知**：铃铛未读只在应用内；`POST_NOTIFICATIONS` 运行时请求未做（当前不用系统通知）。
 10. **观感**：详情页封面位仍是占位块，资料库树行与各页空态还可以再收，图标族尚未统一；
     按钮目前全部按 Kanesumi 旧默认补了 `Accent`，要不要按新规范分 Standard / Accent 两层，是一次设计决定。
+11. **动态色映射可读性**（负责人 11-28 真机反馈）：「跟随系统」的逐槽映射
+    「基本是把 M3 改成直角」，没抓住 Metro 可读性强的核心——m3 中间调直接进正文层级，
+    观感发闷。整改方向与证据链在 Kanesumi-sec-a
+    `docs/research/2026-11-28-material-you-mapping.md`「负责人反馈」节；映射定稿前，
+    追求可读性的用户可在设置里选 5 色预设。
+12. **字号过小**（负责人 11-28 反馈：「有些字小的可怜」）：部分页面的 caption / label 级
+    文字在真机上小到影响阅读。整改与 MetroTypography 尺度轴、动态色映射定稿一起做；
+    动手前先盘点全部 `caption` / `label` 消费点（grep `caption\|label`），列出最小字号清单再定阈值。
 
 **Kanesumi 依赖备忘**：`MetroTextField` 整块可聚焦的修复在 Kanesumi `b8e51a5`，锁定提交不能早于它，否则「点不进输入框」复现。
 
