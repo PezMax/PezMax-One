@@ -18,13 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -137,7 +137,7 @@ fun MeScreen(app: AppViewModel) {
                 Modifier.fillMaxWidth().clickable { app.logout() }.padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MetroIcon(Icons.Filled.Logout, null, tint = LocalMetroColors.current.onSurfaceVariant, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.Logout, null, tint = LocalMetroColors.current.onSurfaceVariant, sizeDp = 22.dp)
                 Spacer(Modifier.width(16.dp))
                 MetroText(strings.logout, color = LocalMetroColors.current.onSurface, style = LocalMetroTypography.current.body)
             }
@@ -221,7 +221,7 @@ fun DownloadsScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myDownloads, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
             }
         })
         when {
@@ -262,10 +262,11 @@ fun DownloadsScreen(app: AppViewModel) {
                                         MetroText(strings.retry, style = LocalMetroTypography.current.caption)
                                     }
                                     row.localPath != null -> MetroIconButton(onClick = {
-                                        val file = java.io.File(row.localPath)
+                                        // localPath 来自 core 模块的 val，跨模块不能智能转换。
+                                        val file = java.io.File(row.localPath.orEmpty())
                                         openLocalFile(context, file, mimeOf(file.extension))
                                     }) {
-                                        MetroIcon(Icons.Filled.OpenInNew, strings.open, sizeDp = 20.dp)
+                                        MetroIcon(Icons.AutoMirrored.Filled.OpenInNew, strings.open, sizeDp = 20.dp)
                                     }
                                 }
                             }
@@ -299,7 +300,7 @@ fun FavoritesScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myFavorites, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
             }
         })
         val rows = files
@@ -332,7 +333,7 @@ fun UploadsScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myUploads, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
             }
         })
         val rows = files
@@ -365,7 +366,7 @@ fun NoticeListScreen(app: AppViewModel) {
             title = strings.notification,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
             actions = {

@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -88,7 +88,7 @@ fun SettingsScreen(app: AppViewModel) {
             title = strings.settings,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
         )
@@ -111,7 +111,6 @@ fun SettingsScreen(app: AppViewModel) {
                     onClick = {
                         val trimmed = server.trim().trimEnd('/')
                         if (trimmed.isNotBlank() && trimmed != settings.baseUrl) {
-                            settings.baseUrl = trimmed
                             app.changeServer(trimmed)
                         } else {
                             app.toast(strings.serverChanged)

@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -83,7 +83,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                 titleStyle = LocalMetroTypography.current.title,
                 navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                     }
                 },
             )
@@ -221,7 +221,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
         )
@@ -328,7 +328,7 @@ fun BookmarkDetailScreen(app: AppViewModel, bookmark: BookmarkPayload) {
             title = bookmark.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
         )
@@ -352,7 +352,7 @@ fun BookmarkDetailScreen(app: AppViewModel, bookmark: BookmarkPayload) {
                     onClick = {
                         openUrl(context, UrlNormalizer.normalize(bookmark.url, ServiceLocator.settings.baseUrl))
                     },
-                    leadingIcon = Icons.Filled.OpenInNew,
+                    leadingIcon = Icons.AutoMirrored.Filled.OpenInNew,
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),
                 )
             }

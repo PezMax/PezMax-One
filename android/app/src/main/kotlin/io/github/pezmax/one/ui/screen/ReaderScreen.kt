@@ -25,7 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ZoomIn
@@ -101,7 +101,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
                 title = dest.title,
                 navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                     }
                 },
             )
@@ -138,7 +138,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
             Column(Modifier.fillMaxSize()) {
                 MetroAppBar(title = dest.title, navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                     }
                 })
                 EmptyState(strings.unsupportedPreview) {
@@ -152,8 +152,6 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
 @Composable
 private fun PdfReader(app: AppViewModel, dest: Dest.Reader, file: File) {
     val strings = LocalStrings.current
-    val context = LocalContext.current
-    val density = LocalDensity.current
     var mode by remember { mutableStateOf(ReaderMode.Continuous) }
     var zoom by remember { mutableFloatStateOf(1f) }
     val cache = remember(file) {
@@ -170,7 +168,7 @@ private fun PdfReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
             actions = {
@@ -342,7 +340,7 @@ private fun TextReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
         )
@@ -372,7 +370,7 @@ private fun ImageReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
                 }
             },
         )

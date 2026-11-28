@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Download
@@ -131,7 +131,7 @@ fun HomeScreen(app: AppViewModel) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    MetroIcon(Icons.Filled.ArrowForward, null, sizeDp = 16.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowForward, null, sizeDp = 16.dp)
                 }
             }
         }

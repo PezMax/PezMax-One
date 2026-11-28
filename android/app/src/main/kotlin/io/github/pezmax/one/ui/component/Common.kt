@@ -22,10 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.TextSnippet
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,8 +62,8 @@ import java.io.File
 fun formatIcon(format: String): ImageVector = when (format.lowercase()) {
     "pdf" -> Icons.Filled.PictureAsPdf
     "jpg", "jpeg", "png", "webp" -> Icons.Filled.Image
-    "txt", "md" -> Icons.Filled.TextSnippet
-    "epub", "mobi", "azw3" -> Icons.Filled.MenuBook
+    "txt", "md" -> Icons.AutoMirrored.Filled.TextSnippet
+    "epub", "mobi", "azw3" -> Icons.AutoMirrored.Filled.MenuBook
     else -> Icons.Filled.Description
 }
 
@@ -156,7 +156,7 @@ fun EbookRow(ebook: EbookPayload, onClick: () -> Unit, trailing: (@Composable ()
             .ifBlank { ebook.ebookFormat.uppercase() },
         leading = {
             MetroIcon(
-                imageVector = Icons.Filled.MenuBook,
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
                 tint = LocalMetroColors.current.primary,
                 sizeDp = 26.dp,
@@ -181,7 +181,7 @@ fun BookmarkRow(bookmark: BookmarkPayload, onClick: () -> Unit) {
             .ifBlank { bookmark.url },
         leading = {
             MetroIcon(
-                imageVector = Icons.Filled.OpenInNew,
+                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                 contentDescription = null,
                 tint = LocalMetroColors.current.primary,
                 sizeDp = 26.dp,

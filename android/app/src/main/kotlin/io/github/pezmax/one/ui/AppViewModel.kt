@@ -247,6 +247,7 @@ class AppViewModel : ViewModel() {
 
     /** 改服务器地址（D13）：保存后清会话并回登录页；旧站点的缓存不再命中。 */
     fun changeServer(url: String) {
+        settings.baseUrl = url
         session.localLogout()
         _stack.value = listOf(Dest.Home)
         _popupQueue.value = emptyList()

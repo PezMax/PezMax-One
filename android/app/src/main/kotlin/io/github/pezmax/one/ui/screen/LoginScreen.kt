@@ -26,9 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -356,7 +356,6 @@ fun LoginScreen(app: AppViewModel) {
                             onClick = {
                                 val trimmed = serverText.trim().trimEnd('/')
                                 if (trimmed.isNotBlank()) {
-                                    ServiceLocator.settings.baseUrl = trimmed
                                     app.changeServer(trimmed)
                                     notice = null
                                     probe = null
@@ -404,8 +403,8 @@ private fun Wordmark() {
 private fun ContentTags() {
     val strings = LocalStrings.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ContentTag(Icons.Filled.Assignment, strings.tagPapers, Modifier.weight(1f))
-        ContentTag(Icons.Filled.MenuBook, strings.ebooks, Modifier.weight(1f))
+        ContentTag(Icons.AutoMirrored.Filled.Assignment, strings.tagPapers, Modifier.weight(1f))
+        ContentTag(Icons.AutoMirrored.Filled.MenuBook, strings.ebooks, Modifier.weight(1f))
         ContentTag(Icons.Filled.Leaderboard, strings.tagRank, Modifier.weight(1f))
     }
 }

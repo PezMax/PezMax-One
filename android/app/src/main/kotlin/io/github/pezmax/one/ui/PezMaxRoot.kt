@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
@@ -76,7 +76,7 @@ fun PezMaxRoot() {
     val strings = remember { Strings() }
     CompositionLocalProvider(LocalStrings provides strings) {
         val session by app.sessionState.collectAsState()
-        when (val state = session) {
+        when (session) {
             SessionState.LoggedOut -> LoginScreen(app)
             SessionState.Restoring -> RestoringScreen(app)
             is SessionState.LoggedIn -> Shell(app)
@@ -137,7 +137,7 @@ private fun Shell(app: AppViewModel) {
 
     val navItems = listOf(
         MetroBottomNavItem(Icons.Filled.Home, strings.home),
-        MetroBottomNavItem(Icons.Filled.MenuBook, strings.library),
+        MetroBottomNavItem(Icons.AutoMirrored.Filled.MenuBook, strings.library),
         MetroBottomNavItem(Icons.Filled.Groups, strings.community),
         MetroBottomNavItem(Icons.Filled.Person, strings.me),
     )
