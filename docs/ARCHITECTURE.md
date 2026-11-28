@@ -189,7 +189,7 @@ PDF 视图沿用 egui 版的两种模式：**网格**（缩略图）与**连续*
 | D8 | Windows 运行时 | .NET Native，`LangVersion` 10，`x:Bind` only，无 DI / MVVM 框架，自研零反射 JSON | Ncrust 已在本机验证；.NET Native 对反射敏感 |
 | D9 | Windows ARM64 | M1 只出 x86_64，M2 补 `aarch64` | 1.0.0 有 aarch64 用户；UWP 编译成本低，主要是验证成本 |
 | D10 | Linux 会话 | 只支持 Wayland 会话（KDE Plasma、GNOME），不做 X11 | Kanesumi harness 只有 Wayland 外壳 |
-| D11 | 强调色 | Windows 跟随系统强调色，读不到时回落钴蓝；Linux / Android 保留 5 色预设（钴蓝 `#3B82F6`、云杉 `#1DB954`、绯红 `#EF4444`、琥珀 `#F59E0B`、堇紫 `#8B5CF6`），默认钴蓝 | Windows 与 Ncrust 一致；预设取自 egui 版，保持品牌连续 |
+| D11 | 强调色 | Windows 跟随系统强调色，读不到时回落钴蓝；Linux 保留 5 色预设（钴蓝 `#3B82F6`、云杉 `#1DB954`、绯红 `#EF4444`、琥珀 `#F59E0B`、堇紫 `#8B5CF6`）；Android 12+ 默认跟随系统（Material You 完整映射，经 Kanesumi `MetroColors.system`，试验），Android 11- 与取色失败回落钴蓝；Android 仍可手动选 5 色预设，新装默认「跟随系统」 | Windows 与 Ncrust 一致；预设取自 egui 版保持品牌连续；Android 走壁纸联动是负责人拍板（2026-11-28），映射观感试验期，逐槽来源见 Kanesumi-sec-a `docs/research/2026-11-28-material-you-mapping.md` |
 | D12 | 更新下载源 | GitHub 为唯一真源；客户端提供可选镜像前缀（默认关闭），镜像拼接规则写进 `spec/fixtures/update` | PezMax 用户主要在国内，与 Ncrust 情况不同；默认关闭保证行为可预测 |
 | D13 | 后端地址 | 默认地址随构建写入；「设置 → 高级」可改，改动后清会话 | 上游部署形态多样（内网测试服 / 公网 edge） |
 | D14 | 平台顺序 | Windows 先行，spec 与 Core 随它定型；Linux、Android 随后 | 见 `PLAN.md` |
