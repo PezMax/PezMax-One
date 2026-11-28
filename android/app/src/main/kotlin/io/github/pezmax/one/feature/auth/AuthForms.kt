@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.pezmax.one.core.auth.AuthValidation
 import io.github.pezmax.one.core.auth.RegisterDraft
@@ -98,6 +100,7 @@ internal fun RegisterForm(
             value = questions[index],
             onValueChange = { value -> questions = questions.toMutableList().also { it[index] = value } },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         )
@@ -106,6 +109,7 @@ internal fun RegisterForm(
             value = answers[index],
             onValueChange = { value -> answers = answers.toMutableList().also { it[index] = value } },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         )
@@ -204,6 +208,7 @@ internal fun ResetForm(
                 value = answers.getOrElse(index) { "" },
                 onValueChange = { value -> answers = answers.toMutableList().also { it[index] = value } },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             )
@@ -212,7 +217,7 @@ internal fun ResetForm(
         Spacer(Modifier.height(4.dp))
         AuthField(strings.newPassword, newPassword, { newPassword = it }, password = true)
         Spacer(Modifier.height(12.dp))
-        AuthField(strings.confirmPassword, confirm, { confirm = it }, password = true)
+        AuthField(strings.confirmPassword, confirm, { confirm = it }, password = true, imeAction = ImeAction.Done)
         Spacer(Modifier.height(20.dp))
         MetroButton(
             kind = MetroButtonKind.Accent,

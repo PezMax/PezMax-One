@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** 外观状态：设置页改动立即生效（不靠重启或重新读 SharedPreferences）。 */
 object AppearanceState {
-    val accent = MutableStateFlow("cobalt")
+    val accent = MutableStateFlow("system")
     val themeMode = MutableStateFlow("system")
     private var bound = false
 

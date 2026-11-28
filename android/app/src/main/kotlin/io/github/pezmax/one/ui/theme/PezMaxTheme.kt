@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import io.github.pezmax.one.ServiceLocator
 import io.github.takahashirinta.kanesumi.core.theme.MetroColors
 import io.github.takahashirinta.kanesumi.core.theme.MetroTheme
@@ -13,9 +14,10 @@ import io.github.takahashirinta.kanesumi.core.theme.MetroTheme
 /**
  * PezMax 的 Kanesumi 主题。
  *
- * 颜色只有一套语义键（Kanesumi 的 MetroColors），强调色按 D11 的 5 色预设，
- * 默认钴蓝；Windows 端跟随系统强调色，Android 保留预设（D11）。
- * 深浅色由设置决定，不跟 `isSystemInDarkTheme` 之外的自定义逻辑。
+ * 颜色只有一套语义键（Kanesumi 的 MetroColors）。强调色按 D11：accent =
+ * "system" 时 Android 12+ 走系统 Material You 完整映射（Kanesumi
+ * MetroColors.system，试验），Android 11- 与取色失败回落钴蓝；其余值取 5 色
+ * 预设。深浅色由设置决定，不跟 `isSystemInDarkTheme` 之外的自定义逻辑。
  */
 @Composable
 fun PezMaxTheme(
@@ -23,9 +25,18 @@ fun PezMaxTheme(
     accent: String = ServiceLocator.settings.accent,
     content: @Composable () -> Unit,
 ) {
-    val colors = remember(darkTheme, accent) { pezMaxColors(darkTheme, accent) }
+    val context = LocalContext.current
+    val colors = remember(darkTheme, accent) {
+        if (accent == "system") {
+            MetroColors.system(context, darkTheme) ?: pezMaxColors(darkTheme, "cobalt")
+        } else {
+            pezMaxColors(darkTheme, accent)
+        }
+    }
     MetroTheme(colors = colors) {
-        CompositionLocalProvider(LocalPezMaxAccent provides accentColor(accent)) {
+        // 零散着色点要的是"实际生效的强调色"：system 档下就是系统主色，
+        // 回落时是钴蓝——直接取 primary，不重查设置。
+        CompositionLocalProvider(LocalPezMaxAccent provides colors.primary) {
             content()
         }
     }

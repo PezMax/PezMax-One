@@ -71,6 +71,7 @@ data class Strings(
     val serverHint: String = "例如 https://pz.example.com",
     val serverChanged: String = "服务器地址已保存，请重新登录",
     val accent: String = "强调色",
+    val accentSystem: String = "跟随系统",
     val cobalt: String = "钴蓝",
     val spruce: String = "云杉",
     val crimson: String = "绯红",

@@ -30,9 +30,12 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getString(KEY_USER_NAME, "").orEmpty()
         set(value) = prefs.edit().putString(KEY_USER_NAME, value).apply()
 
-    /** 强调色预设 id：cobalt / spruce / crimson / amber / violet（D11）。 */
+    /**
+     * 强调色：system（Android 12+ 跟随系统 Material You，试验）/ cobalt / spruce /
+     * crimson / amber / violet（D11）。默认跟随系统；存量用户已存的预设值不动。
+     */
     var accent: String
-        get() = prefs.getString(KEY_ACCENT, "cobalt") ?: "cobalt"
+        get() = prefs.getString(KEY_ACCENT, "system") ?: "system"
         set(value) = prefs.edit().putString(KEY_ACCENT, value).apply()
 
     /** 深浅色：system / dark / light。 */

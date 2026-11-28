@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -102,6 +105,7 @@ fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
                 onValueChange = { server = it },
                 placeholder = strings.serverHint,
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
             )
@@ -193,6 +197,7 @@ fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
                         onValueChange = { mirrorBase = it },
                         placeholder = strings.mirrorHint,
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
                     )
@@ -363,10 +368,40 @@ private fun ThemeSegments(options: List<Pair<String, String>>, selected: String,
     }
 }
 
-/** 强调色：选中项下方一条 2dp 底线，而不是把对勾压在色块上。 */
+/** 强调色：选中项下方一条 2dp 底线，而不是把对勾压在色块上。首位是「跟随系统」（D11）。 */
 @Composable
 private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
+    val strings = LocalStrings.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        // 跟随系统没有固定色值：中性底 + 中性示意方块，避免伪装成某个具体颜色。
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .background(LocalMetroColors.current.surfaceVariant)
+                    .clickable { onSelect("system") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(12.dp)
+                        .background(LocalMetroColors.current.onSurfaceVariant),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Box(
+                Modifier
+                    .width(28.dp)
+                    .height(2.dp)
+                    .background(if ("system" == selected) LocalMetroColors.current.primary else LocalMetroColors.current.surfaceVariant),
+            )
+            Spacer(Modifier.height(2.dp))
+            MetroText(
+                text = strings.accentSystem,
+                color = LocalMetroColors.current.onSurfaceVariant,
+                style = LocalMetroTypography.current.label,
+            )
+        }
         AccentPresets.forEach { (id, _) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
