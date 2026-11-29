@@ -3,8 +3,9 @@
 // 它**不是**后端，也不打算变成后端：
 //   - 数据全在内存里，重启就清空；种子数据与 `PreviewData` 对齐，方便对着界面看。
 //   - 会话只有一个固定 token（`-token`），**没有任何鉴权**，只监听 127.0.0.1。
-//   - 通知 / 收藏 / 我的下载这些还没做界面验证的端点先回空列表，形状对、内容空。
-//   - `/datum/download/file` 会现场生成一份 PDF（`pages` 参数控制页数），用来验 W2 的大文件。
+//   - 收藏有内存实现（POST / DELETE / 状态 / 我的收藏）；通知 / 我的下载先回空列表，形状对、内容空。
+//   - `/datum/download/file` 会现场生成一份 PDF（`pages` 参数控制页数），用来验 W2 的大文件；
+//     图片格式的资料现场画一张 PNG / JPG，用来验图片阅读器。
 //
 // 契约的权威仍然是 spec：这里的形状若与 spec 不一致，改这里，不是改 spec。
 package main
@@ -18,7 +19,9 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
+	"image/png"
 	"io"
 	"log"
 	"math/rand"
@@ -90,13 +93,14 @@ type account struct {
 }
 
 type store struct {
-	mu       sync.Mutex
-	files    []File
-	ebooks   []Ebook
-	token    string
-	accounts map[string]*account // key: 小写用户名
-	session  *account            // 当前会话（本地调试只保留一个）
-	nextID   int64
+	mu        sync.Mutex
+	files     []File
+	ebooks    []Ebook
+	token     string
+	accounts  map[string]*account // key: 小写用户名
+	session   *account            // 当前会话（本地调试只保留一个）
+	favorites map[int64]map[int64]bool // 资料收藏：userId → fileId → 已收藏
+	nextID    int64
 }
 
 func main() {
@@ -105,7 +109,7 @@ func main() {
 	upstream := flag.String("ref", "", "（可选）把未实现的路径转发到这个真后端，例如 http://127.0.0.1:8080")
 	flag.Parse()
 
-	s := &store{token: *token, accounts: map[string]*account{}, nextID: 7}
+	s := &store{token: *token, accounts: map[string]*account{}, favorites: map[int64]map[int64]bool{}, nextID: 7}
 	s.seed()
 
 	mux := http.NewServeMux()
@@ -197,19 +201,16 @@ func (s *store) routes(mux *http.ServeMux) {
 	// 客户端会当成「这条通道挂了」，虽然界面看不出来。
 	mux.HandleFunc("GET /system/notification/user/scroll", s.guard(func(w http.ResponseWriter, r *http.Request) { ok(w, []any{}) }))
 	mux.HandleFunc("GET /datum/desktop/download/list/{userId}", s.guard(emptyList))
-	mux.HandleFunc("GET /datum/desktop/favorite/list/{userId}", s.guard(emptyList))
-	// 资料收藏状态：详情面板一打开就问。少了它就是 404，客户端按「未收藏」显示，
-	// 界面对但日志脏——而且真收藏过的人会看到错的按钮文案。
-	mux.HandleFunc("GET /datum/favorite/{fileId}", s.guard(func(w http.ResponseWriter, r *http.Request) {
-		ok(w, map[string]any{"favorited": false})
-	}))
+	mux.HandleFunc("GET /datum/desktop/favorite/list/{userId}", s.guard(s.myFavoriteFiles))
+	// 资料收藏：内存实现。状态查询详情面板一打开就问，少了它就是 404，
+	// 客户端按「未收藏」显示，界面对但日志脏——而且真收藏过的人会看到错的按钮文案。
+	mux.HandleFunc("GET /datum/favorite/{fileId}", s.guard(s.favoriteStatus))
+	mux.HandleFunc("POST /datum/favorite", s.guard(s.favorite))
+	mux.HandleFunc("DELETE /datum/desktop/favorite/{userId}/{fileId}", s.guard(s.unfavorite))
 	mux.HandleFunc("GET /datum/ebook/favorite/list", s.guard(emptyList))
 	mux.HandleFunc("GET /datum/report/list", s.guard(emptyList))
 	mux.HandleFunc("GET /datum/ebook/report/list", s.guard(emptyList))
 	mux.HandleFunc("GET /datum/ebook/favorite", func(w http.ResponseWriter, r *http.Request) {
-		ok(w, map[string]any{"favorited": false})
-	})
-	mux.HandleFunc("GET /datum/file/favorite", func(w http.ResponseWriter, r *http.Request) {
 		ok(w, map[string]any{"favorited": false})
 	})
 }
@@ -691,7 +692,8 @@ func (s *store) search(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if strings.Contains(f.FileName, keyword) || strings.Contains(f.FileSubject, keyword) ||
-			strings.Contains(f.FileSchool, keyword) {
+			strings.Contains(f.FileSchool, keyword) ||
+			strconv.FormatInt(f.FileID, 10) == keyword {
 			found = append(found, fileMap(f))
 		}
 	}
@@ -900,6 +902,86 @@ func (s *store) remove(w http.ResponseWriter, r *http.Request) {
 	fail(w, http.StatusNotFound, "文件不存在或无权删除")
 }
 
+// ---------------------------------------------------------------- 收藏（内存）
+
+// favorite 收藏资料：`{fileId,userId?}` → true；重复 409。userId 缺省取当前会话。
+func (s *store) favorite(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		FileID int64 `json:"fileId"`
+		UserID int64 `json:"userId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		fail(w, http.StatusBadRequest, "请求体不是合法 JSON")
+		return
+	}
+	userID := body.UserID
+	if userID == 0 {
+		userID = s.ownerID()
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.favorites[userID] == nil {
+		s.favorites[userID] = map[int64]bool{}
+	}
+	if s.favorites[userID][body.FileID] {
+		fail(w, http.StatusConflict, "已收藏，不要重复收藏")
+		return
+	}
+	s.favorites[userID][body.FileID] = true
+	ok(w, true)
+}
+
+// unfavorite 取消资料收藏：关系不存在 404，别人（或未登录）的收藏 403。
+func (s *store) unfavorite(w http.ResponseWriter, r *http.Request) {
+	userID, _ := strconv.ParseInt(r.PathValue("userId"), 10, 64)
+	fileID, _ := strconv.ParseInt(r.PathValue("fileId"), 10, 64)
+	if owner := s.ownerID(); owner == 0 || userID != owner {
+		fail(w, http.StatusForbidden, "没有权限")
+		return
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.favorites[userID][fileID] {
+		fail(w, http.StatusNotFound, "收藏关系不存在")
+		return
+	}
+	delete(s.favorites[userID], fileID)
+	ok(w, true)
+}
+
+// favoriteStatus 资料收藏状态。本地只有一个会话用户，直接按它查。
+func (s *store) favoriteStatus(w http.ResponseWriter, r *http.Request) {
+	fileID, _ := strconv.ParseInt(r.PathValue("fileId"), 10, 64)
+	ok(w, map[string]any{"favorited": s.favorites[s.ownerID()][fileID]})
+}
+
+// myFavoriteFiles 我的资料收藏：file payload rows / total，分页口径与 listFiles 一致。
+func (s *store) myFavoriteFiles(w http.ResponseWriter, r *http.Request) {
+	userID, _ := strconv.ParseInt(r.PathValue("userId"), 10, 64)
+	if owner := s.ownerID(); owner == 0 || userID != owner {
+		fail(w, http.StatusForbidden, "只能查看自己的收藏")
+		return
+	}
+
+	s.mu.Lock()
+	rows := make([]any, 0, 8)
+	for _, f := range s.files {
+		if f.DelFlag == 0 && s.favorites[userID][f.FileID] {
+			rows = append(rows, fileMap(f))
+		}
+	}
+	s.mu.Unlock()
+
+	total := len(rows)
+	pageNum, pageSize := pagination(r.URL.Query())
+	rows = paginate(rows, pageNum, pageSize)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"code": 0, "msg": "ok", "rows": rows, "total": total,
+	})
+}
+
 // ---------------------------------------------------------------- 电子书
 
 func (s *store) listEbooks(w http.ResponseWriter, r *http.Request) {
@@ -999,6 +1081,19 @@ func (s *store) downloadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	switch strings.ToLower(found.FileFormat) {
+	case "png":
+		body := buildImagePNG()
+		writeBytes(w, r, body, found.FileName, "image/png",
+			fmt.Sprintf(`"datum-%d-%d"`, found.FileID, len(body)))
+		return
+	case "jpg", "jpeg":
+		body := buildImageJPG()
+		writeBytes(w, r, body, found.FileName, "image/jpeg",
+			fmt.Sprintf(`"datum-%d-%d"`, found.FileID, len(body)))
+		return
+	}
+
 	pdf := buildPDF(found.FileName, pages)
 	writeBytes(w, r, pdf, found.FileName, "application/pdf",
 		fmt.Sprintf(`"datum-%d-%d"`, found.FileID, len(pdf)))
@@ -1039,7 +1134,7 @@ func (s *store) downloadEbook(w http.ResponseWriter, r *http.Request) {
 func (s *store) seed() {
 	now := time.Now().Format("2006-01-02 15:04:05")
 
-	// 种子账户：demo / demo1234，拥有下面 6 份资料（含 1 份待审）。
+	// 种子账户：demo / demo1234，拥有下面 7 份资料（含 1 份待审、1 张图片）。
 	s.accounts["demo"] = &account{
 		userID: devUserID, userName: "demo", password: "demo1234", nickName: "演示账号",
 		questions: [3]string{"你的学号是？", "你的班主任姓？", "你的出生城市？"},
@@ -1062,6 +1157,7 @@ func (s *store) seed() {
 	add(104, "数据结构复习提纲.md", "计算机", "实验中学", 2025, 4, "md", 20480, 1)
 	add(105, "化学实验报告模板.txt", "化学", "第二中学", 2024, 6, "txt", 8192, 1)
 	add(106, "线性代数模拟卷.pdf", "数学", "实验中学", 2024, 2, "pdf", 3145728, 0)
+	add(107, "生物细胞结构示意图.png", "生物", "第二中学", 2025, 1, "png", 143360, 1)
 
 	s.ebooks = append(s.ebooks,
 		Ebook{
@@ -1085,7 +1181,44 @@ func (s *store) seed() {
 	)
 }
 
-// ---------------------------------------------------------------- 生成 PDF / EPUB
+// ---------------------------------------------------------------- 生成 PDF / EPUB / 图片
+
+// buildImagePNG / buildImageJPG 现场画一张示意图，给图片阅读器当素材。
+// 布局固定（无随机、无文字——标准库没有内置字体），保证 ETag 稳定、续传可对。
+func buildImagePNG() []byte {
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, drawSheet()); err != nil {
+		return []byte{}
+	}
+	return buffer.Bytes()
+}
+
+func buildImageJPG() []byte {
+	var buffer bytes.Buffer
+	if err := jpeg.Encode(&buffer, drawSheet(), &jpeg.Options{Quality: 85}); err != nil {
+		return []byte{}
+	}
+	return buffer.Bytes()
+}
+
+// drawSheet 画「示意图」版式：标题条 + 四个色块 + 底部注释条。
+func drawSheet() image.Image {
+	const width, height = 720, 1000
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	background := &image.Uniform{color.RGBA{R: 0xf4, G: 0xf1, B: 0xea, A: 0xff}}
+	draw.Draw(img, img.Bounds(), background, image.Point{}, draw.Src)
+
+	band := func(x0, y0, x1, y1 int, c color.RGBA) {
+		draw.Draw(img, image.Rect(x0, y0, x1, y1), &image.Uniform{c}, image.Point{}, draw.Src)
+	}
+	band(0, 0, width, 120, color.RGBA{R: 0x3f, G: 0x5b, B: 0x77, A: 0xff})
+	band(60, 180, 340, 420, color.RGBA{R: 0xc2, G: 0x5b, B: 0x4e, A: 0xff})
+	band(380, 180, 660, 420, color.RGBA{R: 0x4e, G: 0x8f, B: 0xc2, A: 0xff})
+	band(60, 470, 340, 710, color.RGBA{R: 0x6b, G: 0xaf, B: 0x7b, A: 0xff})
+	band(380, 470, 660, 710, color.RGBA{R: 0xd8, G: 0xa0, B: 0x3d, A: 0xff})
+	band(0, 880, width, 1000, color.RGBA{R: 0x8a, G: 0x8a, B: 0x82, A: 0xff})
+	return img
+}
 
 // buildPDF 手写一个最小合法 PDF：页数可控，用来验「100 页的试卷」这条 W2。
 func buildPDF(title string, pages int) []byte {
