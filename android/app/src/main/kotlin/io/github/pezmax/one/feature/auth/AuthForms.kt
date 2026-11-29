@@ -62,7 +62,7 @@ internal fun LoginForm(
         enabled = !busy,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(vertical = 15.dp),
-        textStyle = LocalMetroTypography.current.titleMedium,
+        textStyle = LocalMetroTypography.current.bodyStrong,
     )
 }
 
@@ -139,7 +139,7 @@ internal fun RegisterForm(
         enabled = !busy,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(vertical = 15.dp),
-        textStyle = LocalMetroTypography.current.titleMedium,
+        textStyle = LocalMetroTypography.current.bodyStrong,
     )
 }
 
@@ -194,7 +194,7 @@ internal fun ResetForm(
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 15.dp),
-            textStyle = LocalMetroTypography.current.titleMedium,
+            textStyle = LocalMetroTypography.current.bodyStrong,
         )
     } else {
         questions.forEachIndexed { index, question ->
@@ -265,7 +265,7 @@ internal fun ResetForm(
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 15.dp),
-            textStyle = LocalMetroTypography.current.titleMedium,
+            textStyle = LocalMetroTypography.current.bodyStrong,
         )
     }
 }

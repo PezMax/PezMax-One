@@ -78,7 +78,7 @@ fun HomeScreen(
                 actions = {
                     Box {
                         MetroIconButton(onClick = { notices.loadList { app.open(Dest.Notices) } }) {
-                            MetroIcon(Icons.Filled.Notifications, strings.notification, sizeDp = 22.dp)
+                            MetroIcon(Icons.Filled.Notifications, strings.notification, size = 22.dp)
                         }
                         if (unread > 0) {
                             Box(
@@ -128,7 +128,7 @@ fun HomeScreen(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MetroIcon(Icons.Filled.Campaign, null, tint = LocalMetroColors.current.primary, sizeDp = 18.dp)
+                    MetroIcon(Icons.Filled.Campaign, null, tint = LocalMetroColors.current.primary, size = 18.dp)
                     Spacer(Modifier.width(10.dp))
                     MetroText(
                         text = ServiceLocator.notices.scrollText(notice),
@@ -138,7 +138,7 @@ fun HomeScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowForward, null, sizeDp = 16.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowForward, null, size = 16.dp)
                 }
             }
         }
@@ -149,7 +149,7 @@ fun HomeScreen(
                 onClick = { app.selectTab(1) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 contentPadding = PaddingValues(vertical = 14.dp),
-                textStyle = LocalMetroTypography.current.titleMedium,
+                textStyle = LocalMetroTypography.current.bodyStrong,
             )
         }
         item {
@@ -201,13 +201,13 @@ internal fun rankSubtitle(entry: RankEntry, strings: Strings): String {
 private fun QuickEntry(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
     MetroSurface(
         modifier = modifier.clickable(onClick = onClick),
-        color = LocalMetroColors.current.surfaceVariant,
+        containerColor = LocalMetroColors.current.surfaceVariant,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MetroIcon(icon, null, tint = LocalMetroColors.current.primary, sizeDp = 22.dp)
+            MetroIcon(icon, null, tint = LocalMetroColors.current.primary, size = 22.dp)
             Spacer(Modifier.height(8.dp))
             MetroText(
                 text = label,

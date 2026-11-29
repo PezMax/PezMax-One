@@ -42,7 +42,7 @@ internal fun DownloadBar(onOpen: () -> Unit) {
     if (active.isEmpty() && failed == 0) return
     io.github.takahashirinta.kanesumi.core.insets.rememberBottomStackReservation(
         key = "pezmax.downloadBar",
-        heightDp = 44.dp,
+        height = 44.dp,
     )
     Row(
         modifier = Modifier
@@ -53,7 +53,7 @@ internal fun DownloadBar(onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (latest != null) {
-            MetroIcon(Icons.Filled.Download, null, tint = LocalMetroColors.current.primary, sizeDp = 20.dp)
+            MetroIcon(Icons.Filled.Download, null, tint = LocalMetroColors.current.primary, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 MetroText(
@@ -75,10 +75,10 @@ internal fun DownloadBar(onOpen: () -> Unit) {
                     color = LocalMetroColors.current.onSurfaceVariant,
                 )
             } else {
-                MetroProgressIndicator(sizeDp = 18.dp, strokeDp = 2.dp)
+                MetroProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
             }
         } else {
-            MetroIcon(Icons.Filled.DownloadDone, null, tint = LocalMetroColors.current.primary, sizeDp = 20.dp)
+            MetroIcon(Icons.Filled.DownloadDone, null, tint = LocalMetroColors.current.primary, size = 20.dp)
             Spacer(Modifier.width(12.dp))
             MetroText(
                 text = "${strings.downloads} · ${failed} 个失败",

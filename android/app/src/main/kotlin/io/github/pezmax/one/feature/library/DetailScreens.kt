@@ -83,7 +83,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                 titleStyle = LocalMetroTypography.current.title,
                 navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                     }
                 },
             )
@@ -101,7 +101,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                     imageVector = formatIcon(file.extensionHint),
                     contentDescription = null,
                     tint = LocalMetroColors.current.primary,
-                    sizeDp = 64.dp,
+                    size = 64.dp,
                 )
             }
         }
@@ -159,7 +159,7 @@ fun FileDetailScreen(app: AppViewModel, file: FilePayload) {
                         imageVector = if (favorite == true) Icons.Filled.Star else Icons.Filled.StarBorder,
                         contentDescription = strings.favorite,
                         tint = if (favorite == true) LocalMetroColors.current.primary else LocalMetroColors.current.onSurfaceVariant,
-                        sizeDp = 22.dp,
+                        size = 22.dp,
                     )
                 }
                 MetroText(
@@ -221,7 +221,7 @@ fun EbookDetailScreen(app: AppViewModel, ebook: EbookPayload) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
         )
@@ -328,7 +328,7 @@ fun BookmarkDetailScreen(app: AppViewModel, bookmark: BookmarkPayload) {
             title = bookmark.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
         )

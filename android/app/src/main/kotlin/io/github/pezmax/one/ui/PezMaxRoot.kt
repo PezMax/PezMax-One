@@ -156,7 +156,7 @@ private fun Shell(app: AppViewModel) {
                     MetroBottomNav(
                         items = navItems,
                         selectedIndex = app.tabIndex,
-                        onSelected = app::selectTab,
+                        onSelect = app::selectTab,
                     )
                 }
             }
@@ -210,7 +210,7 @@ private fun ToastHost(app: AppViewModel) {
                 color = LocalMetroColors.current.onSurface,
             )
             MetroIconButton(onClick = { app.clearToast() }) {
-                MetroIcon(Icons.Filled.Close, "关闭", sizeDp = 16.dp)
+                MetroIcon(Icons.Filled.Close, "关闭", size = 16.dp)
             }
         }
     }

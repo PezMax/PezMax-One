@@ -82,7 +82,7 @@ fun MeScreen(app: AppViewModel) {
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        MetroIcon(Icons.Filled.Person, null, sizeDp = 30.dp)
+                        MetroIcon(Icons.Filled.Person, null, size = 30.dp)
                     }
                 }
                 Spacer(Modifier.width(16.dp))
@@ -111,7 +111,7 @@ fun MeScreen(app: AppViewModel) {
                 Modifier.fillMaxWidth().clickable { app.logout() }.padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MetroIcon(Icons.AutoMirrored.Filled.Logout, null, tint = LocalMetroColors.current.onSurfaceVariant, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.Logout, null, tint = LocalMetroColors.current.onSurfaceVariant, size = 22.dp)
                 Spacer(Modifier.width(16.dp))
                 MetroText(strings.logout, color = LocalMetroColors.current.onSurface, style = LocalMetroTypography.current.body)
             }
@@ -131,7 +131,7 @@ private fun StatsRow(stats: ProfileStats) {
 
 @Composable
 private fun StatCell(label: String, value: Int, modifier: Modifier = Modifier) {
-    MetroSurface(modifier = modifier, color = LocalMetroColors.current.surfaceVariant) {
+    MetroSurface(modifier = modifier, containerColor = LocalMetroColors.current.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             MetroText(value.toString(), color = LocalMetroColors.current.onSurface, style = LocalMetroTypography.current.title)
             MetroText(label, color = LocalMetroColors.current.onSurfaceVariant, style = LocalMetroTypography.current.label)
@@ -145,7 +145,7 @@ private fun MeEntry(label: String, icon: androidx.compose.ui.graphics.vector.Ima
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MetroIcon(icon, null, tint = LocalMetroColors.current.primary, sizeDp = 22.dp)
+        MetroIcon(icon, null, tint = LocalMetroColors.current.primary, size = 22.dp)
         Spacer(Modifier.width(16.dp))
         MetroText(label, color = LocalMetroColors.current.onSurface, style = LocalMetroTypography.current.body)
     }
@@ -166,7 +166,7 @@ fun FavoritesScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myFavorites, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
             }
         })
         val rows = files
@@ -199,7 +199,7 @@ fun UploadsScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myUploads, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
             }
         })
         val rows = files

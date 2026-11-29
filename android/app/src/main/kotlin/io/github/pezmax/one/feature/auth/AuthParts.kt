@@ -96,7 +96,7 @@ private fun ContentTag(icon: ImageVector, label: String, modifier: Modifier) {
         modifier = modifier.background(colors.surfaceVariant).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MetroIcon(icon, null, tint = colors.primary, sizeDp = 20.dp)
+        MetroIcon(icon, null, tint = colors.primary, size = 20.dp)
         Spacer(Modifier.height(8.dp))
         MetroText(text = label, color = colors.onSurface, style = LocalMetroTypography.current.caption)
     }
@@ -221,7 +221,7 @@ private fun CaptchaImage(captcha: CaptchaInfo?, loading: Boolean, error: String?
     ) {
         when {
             bitmap != null -> Image(bitmap = bitmap, contentDescription = strings.captcha, modifier = Modifier.fillMaxSize())
-            loading -> MetroProgressIndicator(sizeDp = 16.dp, strokeDp = 2.dp)
+            loading -> MetroProgressIndicator(size = 16.dp, strokeWidth = 2.dp)
             else -> MetroText(
                 // 96dp 宽的格子里放不下整句失败原因，失败时只给「重试」，原因留给提交后的提示行。
                 text = if (error == null) strings.captchaRefresh else strings.retry,

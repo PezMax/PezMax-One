@@ -65,7 +65,7 @@ fun LibraryScreen(app: AppViewModel) {
             title = strings.library,
             actions = {
                 MetroIconButton(onClick = { vm.loadTree(force = true) }) {
-                    MetroIcon(Icons.Filled.Refresh, strings.refresh, sizeDp = 20.dp)
+                    MetroIcon(Icons.Filled.Refresh, strings.refresh, size = 20.dp)
                 }
             },
         )
@@ -78,13 +78,13 @@ fun LibraryScreen(app: AppViewModel) {
                 modifier = Modifier.weight(1f),
             )
             MetroIconButton(onClick = { vm.search() }) {
-                MetroIcon(Icons.Filled.Search, strings.search, sizeDp = 22.dp)
+                MetroIcon(Icons.Filled.Search, strings.search, size = 22.dp)
             }
         }
         MetroTabRow(
             items = listOf(MetroTabItem(strings.files), MetroTabItem(strings.ebooks), MetroTabItem(strings.bookmarks)),
-            selectedTabIndex = state.tab,
-            onTabSelected = vm::selectTab,
+            selectedIndex = state.tab,
+            onSelect = vm::selectTab,
         )
 
         when (state.tab) {
@@ -199,7 +199,7 @@ private fun Breadcrumb(path: List<String>, onJump: (Int) -> Unit) {
                     imageVector = Icons.Filled.ChevronRight,
                     contentDescription = null,
                     tint = LocalMetroColors.current.onSurfaceVariant,
-                    sizeDp = 14.dp,
+                    size = 14.dp,
                 )
             }
         }
@@ -219,7 +219,7 @@ private fun FolderRow(label: String, onClick: () -> Unit) {
             imageVector = Icons.Filled.Folder,
             contentDescription = null,
             tint = LocalMetroColors.current.primary,
-            sizeDp = 24.dp,
+            size = 24.dp,
         )
         Spacer(Modifier.width(16.dp))
         MetroText(
@@ -232,7 +232,7 @@ private fun FolderRow(label: String, onClick: () -> Unit) {
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
             tint = LocalMetroColors.current.onSurfaceVariant,
-            sizeDp = 18.dp,
+            size = 18.dp,
         )
     }
 }

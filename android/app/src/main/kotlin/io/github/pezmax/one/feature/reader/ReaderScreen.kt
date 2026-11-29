@@ -98,7 +98,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
                 title = dest.title,
                 navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                     }
                 },
             )
@@ -135,7 +135,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
             Column(Modifier.fillMaxSize()) {
                 MetroAppBar(title = dest.title, navigationIcon = {
                     MetroIconButton(onClick = app::back) {
-                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                        MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                     }
                 })
                 EmptyState(strings.unsupportedPreview) {
@@ -165,7 +165,7 @@ private fun PdfReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
             actions = {
@@ -175,14 +175,14 @@ private fun PdfReader(app: AppViewModel, dest: Dest.Reader, file: File) {
                     MetroIcon(
                         imageVector = if (mode == ReaderMode.Continuous) Icons.Filled.GridView else Icons.Filled.ViewAgenda,
                         contentDescription = if (mode == ReaderMode.Continuous) strings.grid else strings.continuous,
-                        sizeDp = 22.dp,
+                        size = 22.dp,
                     )
                 }
                 MetroIconButton(onClick = { zoom = PdfGeometry.stepZoom(zoom, -1) }) {
-                    MetroIcon(Icons.Filled.ZoomOut, strings.zoomOut, sizeDp = 22.dp)
+                    MetroIcon(Icons.Filled.ZoomOut, strings.zoomOut, size = 22.dp)
                 }
                 MetroIconButton(onClick = { zoom = PdfGeometry.stepZoom(zoom, 1) }) {
-                    MetroIcon(Icons.Filled.ZoomIn, strings.zoomIn, sizeDp = 22.dp)
+                    MetroIcon(Icons.Filled.ZoomIn, strings.zoomIn, size = 22.dp)
                 }
             },
         )
@@ -275,7 +275,7 @@ private fun PdfPageImage(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            MetroProgressIndicator(sizeDp = 24.dp, strokeDp = 2.dp)
+            MetroProgressIndicator(size = 24.dp, strokeWidth = 2.dp)
         }
     }
 }
@@ -337,7 +337,7 @@ private fun TextReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
         )
@@ -367,7 +367,7 @@ private fun ImageReader(app: AppViewModel, dest: Dest.Reader, file: File) {
             titleStyle = LocalMetroTypography.current.title,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
         )

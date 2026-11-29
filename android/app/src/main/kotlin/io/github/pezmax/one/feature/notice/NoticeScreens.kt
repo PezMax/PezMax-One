@@ -51,7 +51,7 @@ fun NoticeListScreen(app: AppViewModel, notices: NoticeViewModel = viewModel()) 
             title = strings.notification,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
             actions = {

@@ -93,7 +93,7 @@ fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
             title = strings.settings,
             navigationIcon = {
                 MetroIconButton(onClick = app::back) {
-                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                    MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
                 }
             },
         )
@@ -124,7 +124,7 @@ fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
                     },
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 13.dp),
-                    textStyle = LocalMetroTypography.current.titleMedium,
+                    textStyle = LocalMetroTypography.current.bodyStrong,
                 )
             }
         }
@@ -211,7 +211,7 @@ fun SettingsScreen(app: AppViewModel, updater: UpdateViewModel = viewModel()) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(vertical = 13.dp),
-                        textStyle = LocalMetroTypography.current.titleMedium,
+                        textStyle = LocalMetroTypography.current.bodyStrong,
                     )
                 }
             }

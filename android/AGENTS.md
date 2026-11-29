@@ -2,11 +2,11 @@
 
 本文件是 `android/` 目录的权威指南。仓库级约定见仓根 `AGENTS.md`，跨端架构见 `docs/ARCHITECTURE.md`。
 
-**状态（2026-11-28）**：团队开发的框架已搭好：按功能拆包、Kanesumi 锁定提交、CI 门禁、release 构建。
+**状态（2026-11-29）**：团队开发的框架已搭好：按功能拆包、Kanesumi 锁定提交、CI 门禁、release 构建。
 功能面与 11-08 首版相同：`core/` 跑通十份夹具，`app/` 接上登录、资料库、详情、PDF / 图片 / TXT 阅读器、
 下载队列、我的、通知与设置。A1 通过，A2（大 PDF）与 A3（EPUB）**未做**。
 **11-09 之后的 APK 没有在任何设备上看过**：本机模拟器缺 hypervisor 驱动（`docs/ENVIRONMENT.md`），
-Kanesumi 默认值跟进、拆包与 release 包都只验到「编译通过」。
+Kanesumi 默认值跟进、拆包、release 包与 1.0 定型升级（锁定 `c89259e`）都只验到「编译通过」。
 
 ## MVP 范围（负责人 2026-11-28 定）
 
@@ -157,7 +157,9 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
   且不新增编译告警。当前故意保留 4 条告警，见「已知缺口」第 1 条与 `DownloadManager` 的 `lastPersist`（疑似编译器误报）。
 - **升级 Kanesumi**：改 `gradle.properties` 的 `kanesumi.commit`，单独一个 `build(android)` 提交，正文列出
   这段区间里 Kanesumi 的破坏性变更与 PezMax 的跟进；跟进改动出图确认后再提交。
-  正在同时改 Kanesumi 本身时，构建加 `-Pkanesumi.allowUnpinned=true`，把不一致降为警告。
+  正在同时改 Kanesumi 本身时，构建加 `-Pkanesumi.allowUnpinned=true`，把不一致降为警告——
+  **PowerShell 里要整体加引号**（`"-Pkanesumi.allowUnpinned=true"`）：裸写会被 shell 拆改，
+  降级不生效，表现为仍然报锁定错误。
 - **release 签名**：`android/keystore.properties`（已 gitignore）写 `storeFile` / `storePassword` / `keyAlias` / `keyPassword`，
   `storeFile` 相对 `android/`。正式密钥由负责人保管，不进仓、不进 CI。
 - 本机验证（2026-11-28）：`:core:test` 全绿（56 例）；`assembleDebug` 通过；`assembleRelease` 出 1.5 MB unsigned 包，
@@ -206,9 +208,12 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
     观感发闷。整改方向与证据链在 Kanesumi-sec-a
     `docs/research/2026-11-28-material-you-mapping.md`「负责人反馈」节；映射定稿前，
     追求可读性的用户可在设置里选 5 色预设。
+    库层已按「Kanesumi 明度 + 壁纸色相」重做（Kanesumi `b39a923`、`c89259e`，随 1.0 锁定提交带入），
+    待真机复核观感。
 12. **字号过小**（负责人 11-28 反馈：「有些字小的可怜」）：部分页面的 caption / label 级
-    文字在真机上小到影响阅读。整改与 MetroTypography 尺度轴、动态色映射定稿一起做；
-    动手前先盘点全部 `caption` / `label` 消费点（grep `caption\|label`），列出最小字号清单再定阈值。
+    文字在真机上小到影响阅读。库层已整改：Kanesumi `12432d7` 字号阶梯收敛为一套语义命名并整体放大
+    （正文 16sp、下限 13sp），PezMax 已迁到新命名（`titleMedium` → `bodyStrong`），
+    各级字号随主题自动放大；剩余观感问题待真机复核后按页收。
 
 **Kanesumi 依赖备忘**：`MetroTextField` 整块可聚焦的修复在 Kanesumi `b8e51a5`，锁定提交不能早于它，否则「点不进输入框」复现。
 

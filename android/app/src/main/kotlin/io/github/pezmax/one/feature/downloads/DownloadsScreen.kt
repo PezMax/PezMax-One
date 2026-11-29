@@ -92,7 +92,7 @@ fun DownloadsScreen(app: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         MetroAppBar(title = strings.myDownloads, navigationIcon = {
             MetroIconButton(onClick = app::back) {
-                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, sizeDp = 22.dp)
+                MetroIcon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, size = 22.dp)
             }
         })
         when {
@@ -115,7 +115,7 @@ fun DownloadsScreen(app: AppViewModel) {
                                 imageVector = if (row.localPath != null) Icons.Filled.Download else Icons.Filled.Folder,
                                 contentDescription = null,
                                 tint = LocalMetroColors.current.primary,
-                                sizeDp = 24.dp,
+                                size = 24.dp,
                                 modifier = Modifier.padding(start = 16.dp),
                             )
                         },
@@ -137,7 +137,7 @@ fun DownloadsScreen(app: AppViewModel) {
                                         val file = java.io.File(row.localPath.orEmpty())
                                         openLocalFile(context, file, mimeOf(file.extension))
                                     }) {
-                                        MetroIcon(Icons.AutoMirrored.Filled.OpenInNew, strings.open, sizeDp = 20.dp)
+                                        MetroIcon(Icons.AutoMirrored.Filled.OpenInNew, strings.open, size = 20.dp)
                                     }
                                 }
                             }

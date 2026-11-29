@@ -135,7 +135,7 @@ fun LoginScreen(app: AppViewModel, auth: AuthViewModel = viewModel()) {
     }
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        MetroResponsiveContent(maxWidthDp = 480.dp) {
+        MetroResponsiveContent(maxWidth = 480.dp) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -165,8 +165,8 @@ fun LoginScreen(app: AppViewModel, auth: AuthViewModel = viewModel()) {
                             MetroTabItem(strings.register),
                             MetroTabItem(strings.forgotPassword),
                         ),
-                        selectedTabIndex = mode.ordinal,
-                        onTabSelected = { index -> mode = AuthMode.entries[index] },
+                        selectedIndex = mode.ordinal,
+                        onSelect = { index -> mode = AuthMode.entries[index] },
                     )
                     Spacer(Modifier.height(20.dp))
 
@@ -261,7 +261,7 @@ fun LoginScreen(app: AppViewModel, auth: AuthViewModel = viewModel()) {
                     if (busy) {
                         Spacer(Modifier.height(14.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            MetroProgressIndicator(sizeDp = 16.dp, strokeDp = 2.dp)
+                            MetroProgressIndicator(size = 16.dp, strokeWidth = 2.dp)
                             Spacer(Modifier.width(10.dp))
                             MetroText(
                                 text = strings.waiting.format(elapsed),

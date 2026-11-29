@@ -134,7 +134,7 @@ fun FileRow(
                 imageVector = formatIcon(file.extensionHint),
                 contentDescription = null,
                 tint = LocalMetroColors.current.primary,
-                sizeDp = 26.dp,
+                size = 26.dp,
                 modifier = Modifier.padding(start = 16.dp),
             )
         },
@@ -159,7 +159,7 @@ fun EbookRow(ebook: EbookPayload, onClick: () -> Unit, trailing: (@Composable ()
                 imageVector = Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
                 tint = LocalMetroColors.current.primary,
-                sizeDp = 26.dp,
+                size = 26.dp,
                 modifier = Modifier.padding(start = 16.dp),
             )
         },
@@ -184,7 +184,7 @@ fun BookmarkRow(bookmark: BookmarkPayload, onClick: () -> Unit) {
                 imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                 contentDescription = null,
                 tint = LocalMetroColors.current.primary,
-                sizeDp = 26.dp,
+                size = 26.dp,
                 modifier = Modifier.padding(start = 16.dp),
             )
         },
@@ -244,9 +244,9 @@ fun DownloadStatusTrailing(item: DownloadManager.Item?) {
             imageVector = Icons.Filled.Download,
             contentDescription = LocalStrings.current.downloaded,
             tint = LocalMetroColors.current.primary,
-            sizeDp = 20.dp,
+            size = 20.dp,
         )
-        DownloadManager.Status.Running -> Box(Modifier.size(20.dp)) { MetroProgressIndicator(sizeDp = 20.dp, strokeDp = 2.dp) }
+        DownloadManager.Status.Running -> Box(Modifier.size(20.dp)) { MetroProgressIndicator(size = 20.dp, strokeWidth = 2.dp) }
         else -> MetroText(
             text = downloadStatusText(item, LocalStrings.current),
             color = LocalMetroColors.current.onSurfaceVariant,
@@ -277,7 +277,7 @@ fun DownloadAction(file: FilePayload) {
             imageVector = Icons.Filled.Download,
             contentDescription = LocalStrings.current.download,
             tint = LocalMetroColors.current.onSurfaceVariant,
-            sizeDp = 20.dp,
+            size = 20.dp,
         )
     }
 }
