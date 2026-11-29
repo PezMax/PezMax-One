@@ -5,8 +5,8 @@
 **状态（2026-11-29）**：团队开发的框架已搭好：按功能拆包、Kanesumi 锁定提交、CI 门禁、release 构建。
 功能面与 11-08 首版相同：`core/` 跑通十份夹具，`app/` 接上登录、资料库、详情、PDF / 图片 / TXT 阅读器、
 下载队列、我的、通知与设置。A1 通过，A2（大 PDF）与 A3（EPUB）**未做**。
-**11-09 之后的 APK 没有在任何设备上看过**：本机模拟器缺 hypervisor 驱动（`docs/ENVIRONMENT.md`），
-Kanesumi 默认值跟进、拆包、release 包与 1.0 定型升级（锁定 `c89259e`）都只验到「编译通过」。
+11-29 起真机回归恢复可用：当日四项改动（Kanesumi 1.0 升级、网格跳页、数据层错误码、下载前台服务）
+已在 Sony 真机（Android 16）+ devserver 上走通主链路，详见「已知缺口 #0」与「构建与验证」。
 
 ## MVP 范围（负责人 2026-11-28 定）
 
@@ -166,6 +166,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
   临时密钥走过签名分支（`apksigner verify` 通过）。**没装机**：模拟器缺 hypervisor 驱动，release 包从未运行过。
 - 2026-11-08 曾在模拟器 Pixel 10（API 37）上跑过登录（devserver `demo/demo1234`）、树导航、TXT / PDF 阅读、
   下载与「我的下载」、我的、设置；那之后的改动都没有上机。
+- **真机回归（2026-11-29）**：Sony XQ-ES72（Android 16）+ devserver（`adb reverse tcp:9033`，应用内服务器填
+  `http://127.0.0.1:9033`）。主链路（登录 / 找卷 / 下载阅读 / 我的下载 / 会话恢复 / 登出）通过、无崩溃；
+  前台服务的启动、通道创建与自停经 `dumpsys activity services` / `dumpsys notification` 确认。
+  adb 驱动输入的坑：Gboard 中文模式下 `input text` 进普通文本框会停在拼音组合区，
+  要跟一条 `input keyevent 66`（回车）才提交；密码框与纯数字框不受影响。注册 / 找回 / 401 未走。
 - **devserver 联调**：`spec/tools/devserver` 起在 `127.0.0.1:9033`，模拟器里服务器填 `http://10.0.2.2:9033`；
   登录页底部「服务器」可改（登录前也能改）。devserver 现生成的 PDF 没有中文字体，页面里的中文显示为 `?`，
   这是镜像的取巧实现，不是客户端问题。
@@ -183,8 +188,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 **MVP 链路内**（先做这些）：
 
-0. **上机回归**：11-09 之后的三处改动（Kanesumi 默认值跟进、按功能拆包、release 包）都没在设备上看过，
-   按「MVP 范围」的链路走一遍并截图。
+0. **上机回归**：🟡 主链路已过（2026-11-29，真机 Sony XQ-ES72 / Android 16，devserver 经
+   `adb reverse tcp:9033`）：登录（验证码）→ 树钻取（科目 / 学校 / 类型 / 年份）→ 详情 →
+   下载（前台服务启动、通道创建、观察自停）→ PDF 连续 / 网格阅读与跳页 → 我的下载 →
+   重启会话恢复 → 登出；全程无崩溃。未走：注册三步、两步找回、401 失效回登录、
+   全库搜索、收藏、图片 / TXT 阅读——按需补。
 1. **网格视图点缩略图不跳页**：✅ 已修（2026-11-29，`662389e`）——点缩略图切回连续视图并用
    `requestScrollToItem` 定位到该页（不要求列表已挂载，正适合先切模式的时序）；
    `PdfGrid` 的 `listState` 与 `ContinuousPages` 的 `fileId` 两个无用参数已删，3 条告警清零。
