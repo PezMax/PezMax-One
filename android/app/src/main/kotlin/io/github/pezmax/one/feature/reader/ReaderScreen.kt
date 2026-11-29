@@ -192,9 +192,14 @@ private fun PdfReader(app: AppViewModel, dest: Dest.Reader, file: File) {
         }
         Box(Modifier.weight(1f)) {
             if (mode == ReaderMode.Continuous) {
-                ContinuousPages(cache, pageCount, zoom, listState, dest.fileId)
+                ContinuousPages(cache, pageCount, zoom, listState)
             } else {
-                PdfGrid(cache, pageCount, listState) { page -> mode = ReaderMode.Continuous }
+                PdfGrid(cache, pageCount) { page ->
+                    mode = ReaderMode.Continuous
+                    // 连续视图复用同一个 listState：先请求定位，LazyColumn 挂载后落在该页。
+                    // requestScrollToItem 不要求列表已挂载，正适合「先切模式再挂列表」的时序。
+                    listState.requestScrollToItem(page)
+                }
             }
         }
         val current by remember { derivedCurrentPage(listState, pageCount) }
@@ -229,7 +234,6 @@ private fun ContinuousPages(
     pageCount: Int,
     zoom: Float,
     listState: LazyListState,
-    fileId: Long,
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -284,7 +288,6 @@ private fun PdfPageImage(
 private fun PdfGrid(
     cache: PdfPageCache,
     pageCount: Int,
-    listState: LazyListState,
     onSelect: (Int) -> Unit,
 ) {
     val density = LocalDensity.current
