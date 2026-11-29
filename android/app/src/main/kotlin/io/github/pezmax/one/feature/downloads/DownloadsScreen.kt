@@ -37,6 +37,7 @@ import io.github.pezmax.one.ui.component.LoadingBox
 import io.github.pezmax.one.ui.component.displayStatusText
 import io.github.pezmax.one.ui.component.downloadFailureText
 import io.github.pezmax.one.ui.component.openLocalFile
+import io.github.pezmax.one.ui.component.rememberNotificationPermissionAsk
 import io.github.pezmax.one.ui.component.mimeOf
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.takahashirinta.kanesumi.controls.MetroIconButton
@@ -58,6 +59,7 @@ import kotlinx.coroutines.withContext
 fun DownloadsScreen(app: AppViewModel) {
     val strings = LocalStrings.current
     val context = LocalContext.current
+    val askNotificationPermission = rememberNotificationPermissionAsk()
     val items by ServiceLocator.downloads.items.collectAsState()
     var serverRows by remember { mutableStateOf<List<FilePayload>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -129,6 +131,7 @@ fun DownloadsScreen(app: AppViewModel) {
                                         MetroText(strings.pause, style = LocalMetroTypography.current.caption)
                                     }
                                     item?.status == DownloadManager.Status.Failed || item?.status == DownloadManager.Status.Paused -> MetroIconButton(onClick = {
+                                        askNotificationPermission()
                                         ServiceLocator.downloads.retry("file", row.fileId)
                                     }) {
                                         MetroText(strings.retry, style = LocalMetroTypography.current.caption)
@@ -148,6 +151,7 @@ fun DownloadsScreen(app: AppViewModel) {
                             if (file != null && file.isFile) {
                                 openLocalFile(context, file, mimeOf(file.extension))
                             } else {
+                                askNotificationPermission()
                                 ServiceLocator.downloads.enqueue("file", row.fileId, row.fileName, row.fileName.substringAfterLast('.', "pdf"))
                             }
                         },

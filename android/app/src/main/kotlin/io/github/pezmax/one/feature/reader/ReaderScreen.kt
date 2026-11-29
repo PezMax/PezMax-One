@@ -57,6 +57,7 @@ import io.github.pezmax.one.ui.component.LoadingBox
 import io.github.pezmax.one.ui.component.downloadFailureText
 import io.github.pezmax.one.ui.component.openLocalFile
 import io.github.pezmax.one.ui.component.mimeOf
+import io.github.pezmax.one.ui.component.rememberNotificationPermissionAsk
 import io.github.pezmax.one.ui.i18n.LocalStrings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
@@ -84,10 +85,12 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
     val downloads by ServiceLocator.downloads.items.collectAsState()
     val item = downloads.firstOrNull { it.kind == dest.kind && it.id == dest.fileId }
     val context = LocalContext.current
+    val askNotificationPermission = rememberNotificationPermissionAsk()
 
     LaunchedEffect(dest.fileId) {
         val done = item?.status == DownloadManager.Status.Done && item.localPath != null
         if (!done) {
+            askNotificationPermission()
             ServiceLocator.downloads.enqueue(dest.kind, dest.fileId, dest.title, dest.format)
         }
     }

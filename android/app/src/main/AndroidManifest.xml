@@ -26,6 +26,12 @@
             </intent-filter>
         </activity>
 
+        <!-- 下载前台服务：dataSync。API 35+ 系统对 dataSync 有 6 小时上限，试卷量级远够。 -->
+        <service
+            android:name=".data.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

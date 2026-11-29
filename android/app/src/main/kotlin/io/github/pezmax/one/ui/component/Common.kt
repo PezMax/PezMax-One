@@ -1,8 +1,13 @@
 package io.github.pezmax.one.ui.component
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,11 +34,14 @@ import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.github.pezmax.one.ServiceLocator
 import io.github.pezmax.one.core.download.DownloadDisplayStatus
@@ -275,10 +283,33 @@ fun DownloadStatusTrailing(item: DownloadManager.Item?) {
     }
 }
 
+/**
+ * 通知权限（33+）：只在用户主动发起下载时问一次，拒绝不影响下载本身——
+ * 前台服务照跑，只是通知栏看不到进度。33 之前的版本不需要运行时请求。
+ */
+@Composable
+fun rememberNotificationPermissionAsk(): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return remember(launcher) {
+        {
+            if (Build.VERSION.SDK_INT >= 33 && !ServiceLocator.settings.notificationAsked) {
+                ServiceLocator.settings.notificationAsked = true
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+}
+
 /** 文件行右侧的下载动作。 */
 @Composable
 fun DownloadAction(file: FilePayload) {
     val items by ServiceLocator.downloads.items.collectAsState()
+    val askNotificationPermission = rememberNotificationPermissionAsk()
     val item = items.firstOrNull { it.kind == "file" && it.id == file.key }
     if (item != null) {
         DownloadStatusTrailing(item)
@@ -289,6 +320,7 @@ fun DownloadAction(file: FilePayload) {
         Modifier
             .size(40.dp)
             .clickable {
+                askNotificationPermission()
                 ServiceLocator.downloads.enqueue("file", file.key, file.fileName, file.extensionHint)
             },
         contentAlignment = Alignment.Center,

@@ -61,6 +61,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getString(KEY_SKIPPED_VERSION, "").orEmpty()
         set(value) = prefs.edit().putString(KEY_SKIPPED_VERSION, value).apply()
 
+    /** 通知权限是否问过（33+ 只在用户主动发起下载时问一次，拒绝不影响下载本身）。 */
+    var notificationAsked: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_ASKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_ASKED, value).apply()
+
     fun clearSession() {
         prefs.edit().remove(KEY_USER_ID).remove(KEY_USER_NAME).apply()
     }
@@ -75,5 +80,6 @@ class AppSettings(private val prefs: SharedPreferences) {
         const val KEY_MIRROR_BASE = "mirrorBase"
         const val KEY_LAST_UPDATE = "lastUpdateCheck"
         const val KEY_SKIPPED_VERSION = "skippedVersion"
+        const val KEY_NOTIF_ASKED = "notificationAsked"
     }
 }

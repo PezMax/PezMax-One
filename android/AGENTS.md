@@ -127,7 +127,7 @@ android/
 | 设置 | `SharedPreferences("pezmax.settings")`；服务器地址、强调色、主题、镜像、更新节流 |
 | 网络时限 | 接口调用走 `http`（connect 15s / read 30s / **call 45s**）：整体时限是「界面不能无限转圈」的底线；下载与上传走 `streamHttp`（`callTimeout = 0`），否则大文件会被 45 秒掐断 |
 | 系统栏 | `MainActivity` 里 `isAppearanceLightStatusBars = !darkTheme`：深浅由设置决定，不是系统主题，只靠 `enableEdgeToEdge()` 的 auto 会在深色界面留一排看不见的黑图标 |
-| 下载 | 自管 OkHttp 流式 + `.part` + `.part.json`（只存 ETag）+ `Range` / `If-Range`；串行队列；401 保留半成品并通知会话失效 |
+| 下载 | 自管 OkHttp 流式 + `.part` + `.part.json`（只存 ETag）+ `Range` / `If-Range`；串行队列；401 保留半成品并通知会话失效；前台服务 `data/DownloadService`（dataSync）钉住进程，通知栏报进度、观察驱动自停（API 35+ 系统对 dataSync 有 6 小时上限，试卷量级远够） |
 | 上传 | **未接**（core 的校验与 M2 页面待做） |
 | 通知 | 服务端弹窗 / 滚动通知在应用内展示；本地已读 / 已弹过写 `files/notice_reads.json`。测试服 `/system/notification/user/*` 回的是 SPA 的 HTML，现网路由确认前铃铛是空的 |
 | 更新 | 照搬 `docs/RELEASES.md`：GitHub Releases API → `UpdateChecker` → 下载 APK → `FileProvider` 安装；24 小时节流 |
@@ -154,7 +154,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
 - **提交前门禁** = CI（`.github/workflows/android.yml`）跑的那三条：`:core:test`、`assembleDebug`、`assembleRelease`，
-  且不新增编译告警。当前故意保留 4 条告警，见「已知缺口」第 1 条与 `DownloadManager` 的 `lastPersist`（疑似编译器误报）。
+  且不新增编译告警。当前故意保留 1 条告警：`DownloadManager` 的 `lastPersist`（疑似编译器误报，实际用于持久化节流）。
 - **升级 Kanesumi**：改 `gradle.properties` 的 `kanesumi.commit`，单独一个 `build(android)` 提交，正文列出
   这段区间里 Kanesumi 的破坏性变更与 PezMax 的跟进；跟进改动出图确认后再提交。
   正在同时改 Kanesumi 本身时，构建加 `-Pkanesumi.allowUnpinned=true`，把不一致降为警告——
@@ -185,12 +185,16 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 0. **上机回归**：11-09 之后的三处改动（Kanesumi 默认值跟进、按功能拆包、release 包）都没在设备上看过，
    按「MVP 范围」的链路走一遍并截图。
-1. **网格视图点缩略图不跳页**：`feature/reader/ReaderScreen.kt` 里 `PdfGrid` 的 `onSelect` 丢掉了 `page`，
-   只切回连续视图；`PdfGrid` 收了 `listState` 也没用。编译告警就是它的线索，修好后这 3 条告警随之消失。
+1. **网格视图点缩略图不跳页**：✅ 已修（2026-11-29，`662389e`）——点缩略图切回连续视图并用
+   `requestScrollToItem` 定位到该页（不要求列表已挂载，正适合先切模式的时序）；
+   `PdfGrid` 的 `listState` 与 `ContinuousPages` 的 `fileId` 两个无用参数已删，3 条告警清零。
 2. **键盘动作收尾**：`MetroTextField` 已透传 `keyboardOptions`（Kanesumi `3e22c7b`），auth 各表单与
    服务器 / 镜像地址框已补 keyboardType / imeAction（密码框 `KeyboardType.Password`，末字段 `Done`）；
    `keyboardActions`（回车直接提交）仍未接，无真实用例驱动，有需要再走「升级 Kanesumi」流程。
-3. **下载在后台会断**：没有前台服务；SAF / MediaStore 落盘与通知栏进度也未做。
+3. **下载落盘在应用私有目录**：前台服务与通知栏进度已接（2026-11-29，`data/DownloadService`：
+   dataSync、观察驱动自停、完成通知、400ms 节流）；`POST_NOTIFICATIONS` 在用户主动发起下载时问一次
+   （拒绝不影响下载，前台服务照跑）。未做：SAF / MediaStore 落盘到公共目录——
+   「我的下载」只看得到应用私有文件，卸载即失。
 4. **数据层文案写死**：✅ 已收口（2026-11-29）——`DownloadManager` 失败原因改报 `Failure` 稳定代码
    （页面用 `ui/component` 的 `downloadFailureText` 翻译）、`SessionRepository` 合成错误改负数 code
    （`ClientErrors`，登录页按码翻译）、`AppViewModel` 的 toast 改 `AppToast` 事件码（`ToastHost` 翻译）。
@@ -203,7 +207,9 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 6. **上传**：SAF 多选 / 文件夹、multipart 流式、转档排队提示、我的上传的编辑与删除。
 7. **EPUB**：A3 选型前只做外链；选型后阅读器与 Windows 共用同一套前端资产。
 8. **宽屏**：≥ 600dp 的 `MetroSidebar` 与 `ResponsiveContent` 居中限宽。
-9. **通知**：铃铛未读只在应用内；`POST_NOTIFICATIONS` 运行时请求未做（当前不用系统通知）。
+9. **通知**：铃铛未读只在应用内。`POST_NOTIFICATIONS` 运行时请求已接（2026-11-29，
+   `ui/component` 的 `rememberNotificationPermissionAsk`：用户主动发起下载时问一次，
+   拒绝不影响下载）；系统通知目前只有下载进度与完成。
 10. **观感**：详情页封面位仍是占位块，资料库树行与各页空态还可以再收，图标族尚未统一；
     按钮目前全部按 Kanesumi 旧默认补了 `Accent`，要不要按新规范分 Standard / Accent 两层，是一次设计决定。
 11. **动态色映射可读性**（负责人 11-28 真机反馈）：「跟随系统」的逐槽映射

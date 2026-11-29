@@ -132,6 +132,10 @@ class DownloadManager(
     }
 
     private fun startWorker() {
+        // 前台服务把进程钉住：退到桌面 / 锁屏后下载继续，通知栏报进度（缺口 #3）。
+        // enqueue 都来自前台界面，不踩 12+ 的「后台启动前台服务」限制。
+        runCatching { DownloadService.ensureRunning(appContext) }
+            .onFailure { Log.w("PezMaxDL", "foreground service not started", it) }
         if (worker?.isActive == true) {
             Log.i("PezMaxDL", "worker alive, queued")
             return
@@ -487,8 +491,5 @@ class DownloadManager(
             }
         }
     }
-
-    @Suppress("unused")
-    private fun contextForIntents() = appContext
 }
 

@@ -76,6 +76,7 @@ data class Strings(
     val downloadInterrupted: String = "连接中断，已保留进度，可继续下载",
     val downloadUntrusted: String = "下载数据长度不可信",
     val downloadRetries: String = "重试次数已用完，请稍后再试",
+    val downloadsDone: String = "已下载 %1\$d 个文件",
     val clearCache: String = "清除缓存",
     val cacheCleared: String = "缓存已清除",
     val cacheSize: String = "缓存占用",
