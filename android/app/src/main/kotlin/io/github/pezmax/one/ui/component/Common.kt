@@ -233,7 +233,27 @@ fun downloadStatusText(item: DownloadManager.Item, strings: Strings): String = w
         if (item.bytes > 0) strings.paused else strings.failed
     }
     DownloadManager.Status.Done -> strings.downloaded
-    DownloadManager.Status.Failed -> item.error ?: strings.failed
+    DownloadManager.Status.Failed -> downloadFailureText(item, strings)
+}
+
+/**
+ * 下载失败文案：数据层只报 [DownloadManager.Failure] 代码与可选细节（HTTP 状态码、
+ * 原始异常信息），这里统一翻译，数据层不写界面文字。
+ */
+fun downloadFailureText(item: DownloadManager.Item, strings: Strings): String = when (item.failure) {
+    null -> strings.failed
+    DownloadManager.Failure.Network -> strings.networkError
+    DownloadManager.Failure.SessionExpired -> strings.sessionExpired
+    DownloadManager.Failure.Http -> strings.downloadFailedHttp.format(item.failureDetail ?: "?")
+    DownloadManager.Failure.NoBody -> strings.downloadNoBody
+    DownloadManager.Failure.Write -> item.failureDetail?.let { strings.downloadWriteFailedWith.format(it) }
+        ?: strings.downloadWriteFailed
+    DownloadManager.Failure.Rename -> strings.downloadRenameFailed
+    DownloadManager.Failure.Interrupted -> strings.downloadInterrupted
+    DownloadManager.Failure.UntrustedLength -> strings.downloadUntrusted
+    DownloadManager.Failure.Retries -> strings.downloadRetries
+    DownloadManager.Failure.Unknown -> item.failureDetail?.let { strings.downloadFailedWith.format(it) }
+        ?: strings.downloadFailed
 }
 
 @Composable

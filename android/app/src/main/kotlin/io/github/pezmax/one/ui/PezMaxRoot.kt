@@ -184,9 +184,16 @@ private fun Shell(app: AppViewModel) {
 
 @Composable
 private fun ToastHost(app: AppViewModel) {
+    val strings = LocalStrings.current
     val toast by app.toast.collectAsState()
-    val message = toast ?: return
-    LaunchedEffect(message) {
+    val current = toast ?: return
+    // 外壳事件码在这里翻译；页面传来的 Text 已翻译过。
+    val message = when (current) {
+        is AppToast.Text -> current.text
+        AppToast.SessionExpired -> strings.sessionExpired
+        AppToast.ServerChanged -> strings.serverChanged
+    }
+    LaunchedEffect(current) {
         kotlinx.coroutines.delay(2600)
         app.clearToast()
     }
@@ -210,7 +217,7 @@ private fun ToastHost(app: AppViewModel) {
                 color = LocalMetroColors.current.onSurface,
             )
             MetroIconButton(onClick = { app.clearToast() }) {
-                MetroIcon(Icons.Filled.Close, "关闭", size = 16.dp)
+                MetroIcon(Icons.Filled.Close, strings.close, size = 16.dp)
             }
         }
     }

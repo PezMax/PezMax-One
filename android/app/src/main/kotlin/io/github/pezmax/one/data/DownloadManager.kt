@@ -50,6 +50,12 @@ class DownloadManager(
         Failed("failed"),
     }
 
+    /**
+     * 下载失败原因的稳定代码：数据层只给代码与可选细节（HTTP 状态码、原始异常信息），
+     * 文案由页面翻译（ui/component 的 downloadFailureText），数据层不写界面文字。
+     */
+    enum class Failure { Network, SessionExpired, Http, NoBody, Write, Rename, Interrupted, UntrustedLength, Retries, Unknown }
+
     data class Item(
         val kind: String,
         val id: Long,
@@ -58,7 +64,8 @@ class DownloadManager(
         val status: Status,
         val bytes: Long = 0,
         val total: Long = 0,
-        val error: String? = null,
+        val failure: Failure? = null,
+        val failureDetail: String? = null,
         val localPath: String? = null,
     ) {
         val key: String get() = "$kind:$id"
@@ -155,7 +162,7 @@ class DownloadManager(
                 download(kind, id)
             } catch (t: Throwable) {
                 Log.e("PezMaxDL", "download failed $kind:$id", t)
-                fail(kind, id, t.message ?: "下载失败")
+                fail(kind, id, Failure.Unknown, t.message ?: t.javaClass.simpleName)
             }
         }
     }
@@ -165,7 +172,7 @@ class DownloadManager(
             return
         }
         Log.i("PezMaxDL", "start $kind:$id ${item.name}")
-        update(kind, id) { it.copy(status = Status.Running, error = null) }
+        update(kind, id) { it.copy(status = Status.Running, failure = null, failureDetail = null) }
         val dir = localStore.downloadDir()
         val safeName = safeFileName(item.name, item.format)
         val part = File(dir, "$safeName.part")
@@ -200,7 +207,7 @@ class DownloadManager(
             }
             val response = client.stream(path, query, headers)
             if (response == null) {
-                fail(kind, id, "网络不可用")
+                fail(kind, id, Failure.Network)
                 return
             }
             response.use { proceed(item, it, part, meta, target) { newEtag -> etag = newEtag } }
@@ -216,7 +223,7 @@ class DownloadManager(
                     }
                 }
         }
-        fail(kind, id, "下载失败：重试次数已用完")
+        fail(kind, id, Failure.Retries)
     }
 
     private enum class Outcome { Done, Retry, Stop }
@@ -243,12 +250,12 @@ class DownloadManager(
         )
         when (decision.action) {
             DownloadAction.SessionExpired -> {
-                fail(kind, id, "会话已过期，请重新登录")
+                fail(kind, id, Failure.SessionExpired)
                 SessionEvents.notifyExpired()
                 return Outcome.Stop
             }
             DownloadAction.Fail -> {
-                fail(kind, id, "下载失败（HTTP ${response.code}）")
+                fail(kind, id, Failure.Http, response.code.toString())
                 return Outcome.Stop
             }
             DownloadAction.Restart -> return Outcome.Retry
@@ -267,7 +274,7 @@ class DownloadManager(
         update(kind, id) { it.copy(bytes = written, total = total, status = Status.Running) }
 
         val body = response.body ?: run {
-            fail(kind, id, "响应没有正文")
+            fail(kind, id, Failure.NoBody)
             return Outcome.Stop
         }
         var lastPersist = System.currentTimeMillis()
@@ -295,7 +302,7 @@ class DownloadManager(
                 }
             }
         } catch (e: Exception) {
-            fail(kind, id, e.message ?: "写入失败")
+            fail(kind, id, Failure.Write, e.message ?: e.javaClass.simpleName)
             return Outcome.Stop
         }
 
@@ -307,7 +314,7 @@ class DownloadManager(
                     finish(item, target, readEtag(meta))
                     Outcome.Done
                 } else {
-                    fail(kind, id, "无法重命名临时文件")
+                    fail(kind, id, Failure.Rename)
                     Outcome.Stop
                 }
             }
@@ -318,20 +325,20 @@ class DownloadManager(
                     finish(item, target, readEtag(meta))
                     Outcome.Done
                 } else {
-                    fail(kind, id, "无法重命名临时文件")
+                    fail(kind, id, Failure.Rename)
                     Outcome.Stop
                 }
             } else {
-                fail(kind, id, "连接中断，可继续下载")
+                fail(kind, id, Failure.Interrupted)
                 Outcome.Stop
             }
             DownloadAction.Fail -> {
                 part.delete()
-                fail(kind, id, "数据长度不可信")
+                fail(kind, id, Failure.UntrustedLength)
                 Outcome.Stop
             }
             else -> {
-                fail(kind, id, "下载失败")
+                fail(kind, id, Failure.Unknown)
                 Outcome.Stop
             }
         }
@@ -344,16 +351,17 @@ class DownloadManager(
                 localPath = target.absolutePath,
                 bytes = target.length(),
                 total = target.length(),
-                error = null,
+                failure = null,
+                failureDetail = null,
             )
         }
         writeRecord(item, target, etag, LocalDownloadStatus.Done)
         persist()
     }
 
-    private fun fail(kind: String, id: Long, message: String) {
+    private fun fail(kind: String, id: Long, failure: Failure, detail: String? = null) {
         val item = itemFor(kind, id) ?: return
-        update(kind, id) { it.copy(status = Status.Failed, error = message) }
+        update(kind, id) { it.copy(status = Status.Failed, failure = failure, failureDetail = detail) }
         val part = localStore.downloadDir().listFiles()?.firstOrNull {
             it.name.startsWith(safeFileName(item.name, item.format)) && it.name.endsWith(".part")
         }

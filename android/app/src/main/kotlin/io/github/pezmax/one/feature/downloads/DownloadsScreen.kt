@@ -35,6 +35,7 @@ import io.github.pezmax.one.ui.AppViewModel
 import io.github.pezmax.one.ui.component.EmptyState
 import io.github.pezmax.one.ui.component.LoadingBox
 import io.github.pezmax.one.ui.component.displayStatusText
+import io.github.pezmax.one.ui.component.downloadFailureText
 import io.github.pezmax.one.ui.component.openLocalFile
 import io.github.pezmax.one.ui.component.mimeOf
 import io.github.pezmax.one.ui.i18n.LocalStrings
@@ -104,11 +105,11 @@ fun DownloadsScreen(app: AppViewModel) {
                     MetroListRow(
                         titleMaxLines = Int.MAX_VALUE,
                         subtitleMaxLines = Int.MAX_VALUE,
-                        title = row.fileName.ifBlank { "文件 ${row.fileId}" },
+                        title = row.fileName.ifBlank { strings.untitledFile.format(row.fileId) },
                         subtitle = listOfNotNull(
                             displayStatusText(row.displayStatus, strings),
                             item?.takeIf { it.status == DownloadManager.Status.Running && it.total > 0 }?.let { "${(it.progress * 100).toInt()}%" },
-                            item?.takeIf { it.status == DownloadManager.Status.Failed }?.error,
+                            item?.takeIf { it.status == DownloadManager.Status.Failed }?.let { downloadFailureText(it, strings) },
                         ).filter { it.isNotBlank() }.joinToString(" · "),
                         leading = {
                             MetroIcon(
@@ -125,7 +126,7 @@ fun DownloadsScreen(app: AppViewModel) {
                                     item?.status == DownloadManager.Status.Running -> MetroIconButton(onClick = {
                                         ServiceLocator.downloads.cancel("file", row.fileId)
                                     }) {
-                                        MetroText("暂停", style = LocalMetroTypography.current.caption)
+                                        MetroText(strings.pause, style = LocalMetroTypography.current.caption)
                                     }
                                     item?.status == DownloadManager.Status.Failed || item?.status == DownloadManager.Status.Paused -> MetroIconButton(onClick = {
                                         ServiceLocator.downloads.retry("file", row.fileId)

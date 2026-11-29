@@ -65,7 +65,7 @@ class AuthViewModel : ViewModel() {
         return try {
             val result = withContext(Dispatchers.IO) { call() }
             val elapsed = android.os.SystemClock.elapsedRealtime() - started
-            AuthReport(apiErrorText(result), detailOf(result, elapsed))
+            AuthReport(apiErrorText(result), detailOf(result, elapsed), clientCodeOf(result))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (t: Throwable) {
@@ -76,6 +76,10 @@ class AuthViewModel : ViewModel() {
             )
         }
     }
+
+    /** 客户端合成错误的稳定 code（负数，见 SessionRepository.ClientErrors）；页面按码翻译。 */
+    private fun clientCodeOf(result: ApiResult): Int? =
+        (result as? ApiResult.BusinessError)?.code?.takeIf { it < 0 }
 
     private suspend fun authCall(action: String, call: suspend () -> ApiResult): Pair<ApiResult, Long> {
         val started = android.os.SystemClock.elapsedRealtime()
@@ -113,10 +117,11 @@ class AuthViewModel : ViewModel() {
 }
 
 /**
- * 一次认证尝试的结论。`message` 非空即失败，直接显示给用户；
+ * 一次认证尝试的结论。`message` 非空即失败，直接显示给用户；`clientCode` 非空时
+ * 页面优先按码翻译（见 SessionRepository.ClientErrors），不显示原始 message；
  * `detail` 是给实机排查的原始线索（状态码 / 耗时 / 异常类名），只在 debug 构建展示。
  */
-data class AuthReport(val message: String?, val detail: String? = null)
+data class AuthReport(val message: String?, val detail: String? = null, val clientCode: Int? = null)
 
 /** 「测试连接」的结果。 */
 data class ProbeResult(val reachable: Boolean, val text: String)

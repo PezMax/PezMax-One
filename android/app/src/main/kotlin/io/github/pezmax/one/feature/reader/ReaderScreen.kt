@@ -54,6 +54,7 @@ import io.github.pezmax.one.ui.AppViewModel
 import io.github.pezmax.one.ui.nav.Dest
 import io.github.pezmax.one.ui.component.EmptyState
 import io.github.pezmax.one.ui.component.LoadingBox
+import io.github.pezmax.one.ui.component.downloadFailureText
 import io.github.pezmax.one.ui.component.openLocalFile
 import io.github.pezmax.one.ui.component.mimeOf
 import io.github.pezmax.one.ui.i18n.LocalStrings
@@ -103,7 +104,7 @@ fun ReaderScreen(app: AppViewModel, dest: Dest.Reader) {
                 },
             )
             when (item?.status) {
-                DownloadManager.Status.Failed -> EmptyState(item.error ?: strings.failed) {
+                DownloadManager.Status.Failed -> EmptyState(downloadFailureText(item, strings)) {
                     MetroButton(kind = MetroButtonKind.Accent, text = strings.retry, onClick = {
                         ServiceLocator.downloads.retry(dest.kind, dest.fileId)
                     })
@@ -275,7 +276,7 @@ private fun PdfPageImage(
         if (image != null) {
             Image(
                 bitmap = image.asImageBitmap(),
-                contentDescription = "第 ${index + 1} 页",
+                contentDescription = LocalStrings.current.pageLabel.format(index + 1),
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

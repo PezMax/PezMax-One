@@ -36,8 +36,10 @@ import io.github.pezmax.one.core.auth.AuthValidation
 import io.github.pezmax.one.core.auth.LoginDraft
 import io.github.pezmax.one.core.model.CaptchaInfo
 import io.github.pezmax.one.core.net.ApiResult
+import io.github.pezmax.one.data.ClientErrors
 import io.github.pezmax.one.ui.AppViewModel
 import io.github.pezmax.one.ui.i18n.LocalStrings
+import io.github.pezmax.one.ui.i18n.Strings
 import io.github.takahashirinta.kanesumi.controls.MetroButton
 import io.github.takahashirinta.kanesumi.controls.MetroButtonKind
 import io.github.takahashirinta.kanesumi.controls.MetroDialog
@@ -59,6 +61,14 @@ private enum class AuthMode { Login, Register, Reset }
 
 /** 表单区的一条提示：成功也和错误一样占一行，避免「点了没反应」。 */
 internal data class AuthNotice(val text: String, val error: Boolean = true, val detail: String? = null)
+
+/** 数据层合成错误的翻译（负数 code，见 SessionRepository.ClientErrors）；未知码回落原始文案。 */
+private fun clientErrorText(code: Int?, fallback: String, strings: Strings): String =
+    when (code) {
+        ClientErrors.LOGIN_MISSING_TOKEN -> strings.loginMissingToken
+        ClientErrors.LOGIN_INFO_CHECK_FAILED -> strings.loginInfoCheckFailed
+        else -> fallback
+    }
 
 /**
  * 登录 / 注册 / 两步找回。
@@ -108,8 +118,14 @@ fun LoginScreen(app: AppViewModel, auth: AuthViewModel = viewModel()) {
         busy = true
         call { report ->
             busy = false
-            if (report.message != null) {
-                notice = AuthNotice(report.message, error = true, detail = report.detail)
+            val message = report.message
+            if (message != null) {
+                // 数据层合成错误按码翻译（SessionRepository.ClientErrors），未知码回落原始 message。
+                notice = AuthNotice(
+                    clientErrorText(report.clientCode, message, strings),
+                    error = true,
+                    detail = report.detail,
+                )
                 code = ""
                 refreshCaptcha()
             }

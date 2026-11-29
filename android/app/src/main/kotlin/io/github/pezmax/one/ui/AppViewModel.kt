@@ -14,6 +14,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * toast 内容：页面传已翻译好的文本（[Text]）；外壳自己的事件传码，
+ * 由 ToastHost 统一翻译——ViewModel 里拿不到 Strings，不许在这里拼界面文字。
+ */
+sealed interface AppToast {
+    data class Text(val text: String) : AppToast
+    data object SessionExpired : AppToast
+    data object ServerChanged : AppToast
+}
+
+/**
  * 外壳状态：会话生命周期、页面栈、toast。只放「所有功能都要用」的东西。
  *
  * 功能自己的状态放各自的 ViewModel（feature/<功能>/），它们订阅 `SessionRepository.state`，
@@ -28,15 +38,15 @@ class AppViewModel : ViewModel() {
     private val _stack = MutableStateFlow<List<Dest>>(listOf(Dest.Home))
     val stack: StateFlow<List<Dest>> = _stack.asStateFlow()
 
-    private val _toast = MutableStateFlow<String?>(null)
-    val toast: StateFlow<String?> = _toast.asStateFlow()
+    private val _toast = MutableStateFlow<AppToast?>(null)
+    val toast: StateFlow<AppToast?> = _toast.asStateFlow()
 
     init {
         viewModelScope.launch {
             SessionEvents.expired.collect {
                 session.onExpired()
                 _stack.value = listOf(Dest.Home)
-                _toast.value = "会话已过期，请重新登录"
+                _toast.value = AppToast.SessionExpired
             }
         }
         viewModelScope.launch { session.restore() }
@@ -77,8 +87,9 @@ class AppViewModel : ViewModel() {
 
     // ---------- toast ----------
 
+    /** 页面用的重载：文本必须已经过 Strings 翻译。 */
     fun toast(message: String?) {
-        _toast.value = message
+        _toast.value = message?.let(AppToast::Text)
     }
 
     fun clearToast() {
@@ -106,6 +117,6 @@ class AppViewModel : ViewModel() {
         ServiceLocator.settings.baseUrl = url
         session.localLogout()
         _stack.value = listOf(Dest.Home)
-        toast("服务器地址已保存，请重新登录")
+        _toast.value = AppToast.ServerChanged
     }
 }

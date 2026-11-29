@@ -30,6 +30,15 @@ object SessionEvents {
     }
 }
 
+/**
+ * 客户端合成错误的稳定 code（负数，服务端信封不会用）：登录页按码翻译成界面文字，
+ * 不显示 message；message 只放机器可读的 slug，留给 debug 诊断行。
+ */
+object ClientErrors {
+    const val LOGIN_MISSING_TOKEN = -101
+    const val LOGIN_INFO_CHECK_FAILED = -102
+}
+
 sealed interface SessionState {
     data object LoggedOut : SessionState
     data object Restoring : SessionState
@@ -93,7 +102,7 @@ class SessionRepository(
         val result = client.anonymousCall("POST", Endpoints.LOGIN, body)
         if (result is ApiResult.Success) {
             val login = LoginResult.fromJson(result.data)
-                ?: return ApiResult.BusinessError(0, "登录响应缺少 token", false)
+                ?: return ApiResult.BusinessError(ClientErrors.LOGIN_MISSING_TOKEN, "login_missing_token", false)
             credentials.save(login.token, 0)
             // 登录成功后立即取 userId：`/datum/desktop/*/{userId}` 与会话用户必须一致。
             // 这一步失败不能静默——否则界面停在登录页、一个提示都没有。
@@ -102,7 +111,7 @@ class SessionRepository(
                     val session = SessionUser.fromJson(info.data)
                     if (session == null) {
                         clearLocal()
-                        ApiResult.BusinessError(0, "登录状态校验失败，请重试", false)
+                        ApiResult.BusinessError(ClientErrors.LOGIN_INFO_CHECK_FAILED, "login_info_check_failed", false)
                     } else {
                         credentials.save(login.token, session.profile.userId)
                         bind(session.profile)
@@ -123,7 +132,7 @@ class SessionRepository(
                 }
                 is ApiResult.ListSuccess, is ApiResult.State, is ApiResult.Stream -> {
                     clearLocal()
-                    ApiResult.BusinessError(0, "登录状态校验失败，请重试", false)
+                    ApiResult.BusinessError(ClientErrors.LOGIN_INFO_CHECK_FAILED, "login_info_check_failed", false)
                 }
             }
         }

@@ -191,8 +191,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
    服务器 / 镜像地址框已补 keyboardType / imeAction（密码框 `KeyboardType.Password`，末字段 `Done`）；
    `keyboardActions`（回车直接提交）仍未接，无真实用例驱动，有需要再走「升级 Kanesumi」流程。
 3. **下载在后台会断**：没有前台服务；SAF / MediaStore 落盘与通知栏进度也未做。
-4. **数据层文案写死**：`DownloadManager`、`SessionRepository`、`AppViewModel` 里约 20 处中文绕过了 `Strings`，
-   新代码不要照抄；要改成返回错误码、由页面翻译。
+4. **数据层文案写死**：✅ 已收口（2026-11-29）——`DownloadManager` 失败原因改报 `Failure` 稳定代码
+   （页面用 `ui/component` 的 `downloadFailureText` 翻译）、`SessionRepository` 合成错误改负数 code
+   （`ClientErrors`，登录页按码翻译）、`AppViewModel` 的 toast 改 `AppToast` 事件码（`ToastHost` 翻译）。
+   页面层仍有零散写死（`ApiErrorText` 兜底、`AuthViewModel` 诊断行、`LibraryViewModel` /
+   `DetailScreens` / `NoticeScreens` 等），扩语言时再一并收。
 5. **测试**：`app/` 没有 instrumentation，界面回归靠手工；`core` 的夹具是唯一的自动化真值。
 
 **MVP 之后**：
